@@ -22,9 +22,11 @@ test("customers cannot open panels or replay an admin action", async ({ browser 
   const cross = await send("https://evil.example"); expect(cross.status()).toBeGreaterThanOrEqual(400);
   await admin.reload(); await expect(admin.getByRole("heading", { name: "Replay Two" })).toHaveCount(0);
 });
-test("logins are separate, limited, and never redirect to other sites", async ({ browser, page }) => {
-  await page.goto("/login?next=https://evil.example"); await login(page, env.SEED_ADMIN_EMAIL, env.SEED_ADMIN_PASSWORD); await expect(page.getByText("email or password is not right")).toBeVisible();
-  await page.goto("/staff/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await expect(page.getByText("email or password is not right")).toBeVisible();
+test("every account can use both login pages, tries are limited, and nobody is sent to other sites", async ({ browser, page }) => {
+  await page.goto("/login?next=https://evil.example"); await login(page, env.SEED_ADMIN_EMAIL, env.SEED_ADMIN_PASSWORD); await expect(page).toHaveURL("http://localhost:3100/admin"); await page.context().clearCookies();
+  await page.goto("/login"); await login(page, env.SEED_STAFF_EMAIL, env.SEED_STAFF_PASSWORD); await expect(page).toHaveURL("http://localhost:3100/staff"); await page.context().clearCookies();
+  await page.goto("/login"); await login(page, env.SEED_ADMIN_EMAIL, "wrong-password"); await expect(page.getByText("email or password is not right")).toBeVisible();
+  await page.goto("/staff/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await expect(page).toHaveURL("http://localhost:3100/account"); await page.context().clearCookies();
   await page.goto("/login?next=//evil.example"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await expect(page).toHaveURL("http://localhost:3100/account");
   const cookie = (await page.context().cookies()).find((c) => c.name === "__Host-royale")!; expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
   const other = await (await browser.newContext()).newPage(); await other.goto("/login");

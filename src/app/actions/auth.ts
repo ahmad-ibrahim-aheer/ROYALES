@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, passwordResets, sessions, users } from "@/db";
-import { actionUser, audit, canUse, clientIp, endOtherSessions, endSession, homeFor, safeNext, startSession } from "@/lib/auth";
+import { actionUser, audit, clientIp, endOtherSessions, endSession, homeFor, safeNext, startSession } from "@/lib/auth";
 import { checkTotp, decrypt, encrypt, hashPassword, sha256, verifyPassword } from "@/lib/crypto";
 import { UserError } from "@/lib/errors";
 import { f, parse, safe } from "@/lib/form";
@@ -12,7 +12,8 @@ import { allow } from "@/lib/rate";
 
 const loginSchema = z.object({ email: f.email, password: z.string().min(1, "Password is missing.").max(200), code: z.string().trim().max(10).default(""), next: z.string().default("") });
 
-async function login(fd: FormData, panel: boolean) {
+/** Both login pages take every account, and each one goes to its own place. */
+export const logIn = safe(async (fd) => {
   const v = parse(loginSchema, fd);
   const ip = await clientIp();
   if (!(await allow("login-ip", ip, 30, 900)) || !(await allow("login", `${ip}|${v.email}`, 8, 900)) || !(await allow("login-email", v.email, 40, 900)))
@@ -20,8 +21,8 @@ async function login(fd: FormData, panel: boolean) {
   const db = await getDb();
   const [user] = await db.select().from(users).where(eq(users.email, v.email));
   const ok = await verifyPassword(v.password, user?.passwordHash);
-  // Panel accounts must use the panel login, and customers the shop login. The message never says which part was wrong.
-  if (!ok || !user || user.disabled || canUse(user.role, "staff") !== panel) throw new UserError("The email or password is not right.");
+  // The message never says which part was wrong.
+  if (!ok || !user || user.disabled) throw new UserError("The email or password is not right.");
   if (user.totpSecret) {
     if (!v.code) return { needCode: true };
     const step = checkTotp(decrypt(user.totpSecret), v.code.replace(/\s/g, ""), user.totpLastStep);
@@ -29,10 +30,8 @@ async function login(fd: FormData, panel: boolean) {
     await db.update(users).set({ totpLastStep: step }).where(eq(users.id, user.id));
   }
   await startSession(user);
-  redirect(panel ? homeFor(user.role) : safeNext(v.next, "/account"));
-}
-export const customerLogin = safe((fd) => login(fd, false));
-export const panelLogin = safe((fd) => login(fd, true));
+  redirect(user.role === "customer" ? safeNext(v.next, "/account") : homeFor(user.role));
+});
 
 export const signUp = safe(async (fd) => {
   const v = parse(z.object({ name: f.text("Name", 80), email: f.email, phone: f.phone, city: f.city, password: f.password, next: z.string().default("") }), fd);
