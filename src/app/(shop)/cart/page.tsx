@@ -8,7 +8,7 @@ import { choiceText } from "@/lib/choice";
 import { colourList, rs } from "@/lib/format";
 import { getCart } from "@/lib/mine";
 import { getSettings, shippingFor } from "@/lib/settings";
-export const metadata = { title: "Cart" };
+export const metadata = { title: "Cart", robots: { index: false } };
 type Item = Awaited<ReturnType<typeof getCart>>["items"][number];
 const Do = ({ line, what, label, bad }: { line: number; what: string; label: string; bad?: boolean }) => (
   <ActionForm action={updateCart} className="" submit={label} kind={`link ${bad ? "bad" : ""}`}><input type="hidden" name="line" value={line} /><input type="hidden" name="do" value={what} /></ActionForm>

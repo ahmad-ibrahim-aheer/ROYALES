@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { listCategories, listProducts, type Sort } from "@/lib/catalog";
+import type { Metadata } from "next";
+import { brief, trail } from "@/lib/seo";
+import { Facts } from "./facts";
 import { likedIds } from "@/lib/mine";
 import { Liquid } from "./liquid";
 import { Empty, ProductGrid } from "./ui";
@@ -9,6 +12,16 @@ const sorts: [Sort, string][] = [["popular", "Most liked"], ["new", "Newest"], [
 const one = (v: unknown) => (typeof v === "string" ? v.slice(0, 80) : undefined);
 const PAGE = 24;
 
+/** Every category is a page of its own for Google. Sorting shows the same items, and searches are not pages to list. */
+export async function shopMeta(query: Q): Promise<Metadata> {
+  const slug = one(query.category), c = slug && (await listCategories()).find((x) => x.slug === slug), page = Math.floor(Number(query.page)) || 1;
+  const path = new URLSearchParams({ ...(c && { category: c.slug }), ...(page > 1 && { page: String(page) }) });
+  return {
+    title: c ? `${c.name} for men in Pakistan` : "Men's wear and cloth online in Pakistan",
+    description: brief(c ? c.description || `${c.name} for men` : "Shop men's wear and unstitched cloth online at Royale", "Delivery to Sargodha, all of Punjab and all over Pakistan"),
+    ...(one(query.q)?.trim() || (slug && !c) ? { robots: { index: false } } : { alternates: { canonical: `/shop${path.size ? `?${path}` : ""}` } }),
+  };
+}
 export async function ShopList({ query, sale }: { query: Q; sale?: boolean }) {
   const category = one(query.category), q = one(query.q)?.trim() || undefined;
   const sort = sorts.find(([s]) => s === query.sort)?.[0] ?? "popular";
@@ -22,7 +35,8 @@ export async function ShopList({ query, sale }: { query: Q; sale?: boolean }) {
   };
   const current = cats.find((c) => c.slug === category);
   return <div className="wrap page stack-lg" style={{ gap: "1.5rem" }}>
-    <div className="stack" style={{ gap: ".4rem" }}><h1>{q ? `Results for “${q}”` : current ? current.name : sale ? "On sale now" : "All items"}</h1>{current?.description && <p className="muted">{current.description}</p>}</div>
+    {current && !sale && <Facts data={trail(["Shop", "/shop"], [current.name, `/shop?category=${current.slug}`])} />}
+    <div className="stack" style={{ gap: ".4rem" }}><h1>{q ? `Results for “${q}”` : current ? current.name : sale ? "On sale now" : "All items"}</h1>{!q && !sale && <p className="muted">{current ? current.description : "Men's wear and unstitched cloth, delivered all over Pakistan"}</p>}</div>
     <div className="row between">
       <div className="rail lens"><Liquid className="filters" label="Categories"><Link href={url({ category: undefined })} aria-current={!category ? "true" : undefined}>All</Link>
         {cats.map((c) => <Link key={c.id} href={url({ category: c.slug })} aria-current={c.slug === category ? "true" : undefined}>{c.name}</Link>)}</Liquid></div>

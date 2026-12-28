@@ -8,7 +8,7 @@ import { choiceText } from "@/lib/choice";
 import { rs } from "@/lib/format";
 import { getCart } from "@/lib/mine";
 import { getSettings, shippingFor } from "@/lib/settings";
-export const metadata = { title: "Check out" };
+export const metadata = { title: "Check out", robots: { index: false } };
 export default async function Checkout() {
   const user = await pageUser("customer", "/checkout");
   const [cart, s] = await Promise.all([getCart(user.id), getSettings()]);

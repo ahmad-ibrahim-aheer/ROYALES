@@ -3,7 +3,7 @@ import { logIn } from "@/app/actions/auth";
 import { ActionForm } from "@/components/client";
 import { Field } from "@/components/ui";
 import { getUser, homeFor, safeNext } from "@/lib/auth";
-export const metadata = { title: "Log in" };
+export const metadata = { title: "Log in", robots: { index: false } };
 export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; reset?: string }> }) {
   const q = await searchParams, next = safeNext(q.next, "/account"), user = await getUser();
   if (user) redirect(user.role === "customer" ? next : homeFor(user.role));

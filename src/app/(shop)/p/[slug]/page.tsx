@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ne } from "drizzle-orm";
 import { addToCart } from "@/app/actions/shop";
 import { ViewTransition } from "react";
+import { Facts } from "@/components/facts";
 import { slidesOf, Window } from "@/components/art";
 import { Gallery } from "@/components/gallery";
 import { Choices, DyeRoom } from "@/components/choices";
@@ -15,11 +16,12 @@ import { siteUrl } from "@/lib/changed";
 import { token } from "@/lib/crypto";
 import { getSettings } from "@/lib/settings";
 import { likedIds } from "@/lib/mine";
+import { productData, productMeta } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ s?: string }> };
 export async function generateMetadata({ params }: Props) {
   const p = await getProduct((await params).slug);
-  return p ? { title: p.name, description: p.description.slice(0, 160), ...(p.imageId ? { openGraph: { images: [`/img/${p.imageId}`] } } : {}) } : {};
+  return p ? productMeta(p) : {};
 }
 export default async function ProductPage({ params, searchParams }: Props) {
   const p = await getProduct((await params).slug);
@@ -28,6 +30,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const [shop, liked, more] = await Promise.all([getSettings(), likedIds(), listProducts({ category: p.categorySlug, limit: 4, where: ne(products.id, p.id) })]);
   const tailors = p.stitch ? sizeList(shop.tailors) : [];
   return <div>
+    <Facts data={productData(p)} />
     <TrackView productId={p.id} share={typeof s === "string" ? s : undefined} />
     <DyeRoom><section className="wrap item">
       <ViewTransition name={`item-${p.id}`} share="morph" default="none"><div className="item-pics">{slides.length ? <Gallery slides={slides} tone={colourList(p.colours)[0]?.hex ?? "#c8952e"} name={p.name} /> : <Window name={p.name} />}</div></ViewTransition>

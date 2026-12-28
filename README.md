@@ -108,6 +108,12 @@ tests                 unit tests and browser tests
 
 </details>
 
+## Found on Google
+
+- `/sitemap.xml` lists every visible item, category and blog post by itself. `/robots.txt` keeps carts, accounts and panels out of search.
+- Titles and descriptions come from what you write in the admin panel, so write the name, materials and description of each item the way customers would search for them.
+- Items, prices and stock are also sent as product data (`src/lib/seo.ts`). Google shows items with real photos better.
+
 ## Safe by design
 
 - Prices, stock and totals always come from the database, never from the browser.

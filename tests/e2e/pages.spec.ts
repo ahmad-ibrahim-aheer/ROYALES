@@ -33,6 +33,15 @@ test("security headers are set and no stylesheet uses a gradient", async ({ requ
   const r = await request.get("/"), h = r.headers(); expect(h["content-security-policy"]).toMatch(/script-src 'self' 'nonce-.+' 'strict-dynamic';/); expect(h["x-frame-options"]).toBe("DENY"); expect(h["x-content-type-options"]).toBe("nosniff"); expect(h["x-powered-by"]).toBeUndefined();
   for (const [, css] of (await r.text()).matchAll(/href="([^"]+\.css[^"]*)"/g)) expect(await (await request.get(css)).text()).not.toContain("gradient");
 });
+test("search engines get titles, one address per page, product facts and a sitemap", async ({ page, request }) => {
+  const canonical = () => page.locator("link[rel=canonical]").getAttribute("href"), base = "http://localhost:3100", facts = async () => (await page.locator("script[type='application/ld+json']").allTextContents()).map((x) => JSON.parse(x));
+  await page.goto("/"); await expect(page).toHaveTitle("Royale | Men's wear and unstitched cloth in Pakistan"); await expect(page.locator("meta[name=google-site-verification]")).toHaveCount(1); expect((await facts())[0]["@graph"][0].alternateName).toContain("The Royales");
+  await page.goto("/shop?category=winter-cloth&sort=low"); await expect(page).toHaveTitle("Winter cloth for men in Pakistan | Royale"); expect(await canonical()).toBe(`${base}/shop?category=winter-cloth`);
+  await page.goto("/shop?q=silk"); await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", "noindex");
+  await page.goto("/p/everyday-plain?s=abc"); expect(await canonical()).toBe(`${base}/p/everyday-plain`); expect((await facts())[0][0]).toMatchObject({ "@type": "Product", offers: { price: 4590, priceCurrency: "PKR", availability: "https://schema.org/InStock" } });
+  const map = await (await request.get("/sitemap.xml")).text(); for (const x of ["/shop?category=winter-cloth", "/p/festive-shine", "/blog/how-to-choose-your-size"]) expect(map).toContain(`<loc>${base}${x}</loc>`); expect(map).not.toContain("/admin");
+  expect(await (await request.get("/robots.txt")).text()).toContain(`Sitemap: ${base}/sitemap.xml`);
+});
 test("the pill in a bar can be slid to another item", async ({ page }) => {
   await page.goto("/shop"); const bar = page.locator(".liq.filters").first(); await expect(bar).toHaveAttribute("data-pill", "");
   const a = (await bar.getByRole("link", { name: "All" }).boundingBox())!, b = (await bar.getByRole("link", { name: "Winter cloth" }).boundingBox())!;
