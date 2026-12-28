@@ -34,7 +34,7 @@ test("customer likes, shares, history, cart, JazzCash transfer and analytics", a
 
   await admin.goto("/admin/settings"); await admin.getByLabel("JazzCash number").fill("0300 7654321"); await admin.getByRole("button", { name: "Save settings" }).click(); await expect(admin.getByText("Saved. The shop is updated.")).toBeVisible();
   await me.reload(); await expect(me.getByText("03007654321")).toBeVisible();
-  await me.getByLabel("Transaction ID").fill("123456789012"); await me.getByRole("button", { name: "Send transaction ID" }).click(); await expect(me.getByText("We are checking transaction")).toBeVisible();
+  await me.getByRole("textbox", { name: "Transaction ID" }).fill("123456789012"); await me.getByRole("button", { name: "Send transaction ID" }).click(); await expect(me.getByText("We are checking transaction")).toBeVisible();
   await admin.goto("/admin/orders?show=submitted"); await admin.getByRole("row", { name: /Rabia Test/ }).getByRole("link").click();
   await expect(admin.getByText("Olive, Khaddar, stitched in size M by Master Rafiq")).toBeVisible(); await expect(admin.getByText("1 × Tailoring")).toBeVisible();
   await admin.getByRole("button", { name: "Payment received" }).click(); await expect(admin.locator(".status.good")).toHaveText("Paid");
@@ -52,13 +52,24 @@ test("JazzCash online: signed answer pays the order, forged answer does not", as
   await me.goto("/p/everyday-plain"); await me.getByText("Cotton", { exact: true }).click(); await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
   await me.goto("/checkout"); await me.getByLabel("Address").fill("House 5, Street 9, Cantt"); await me.getByText("JazzCash online").click(); await me.getByRole("button", { name: /Place order/ }).click(); await me.waitForURL(/orders\/RY/);
   const orderUrl = me.url().split("?")[0];
+  // Going back to the payment: to a transfer, and to JazzCash online again
+  const change = async (to: string) => { await me.getByText("Choose another way to pay", { exact: true }).click(); await me.getByRole("radio", { name: to }).check(); await me.getByRole("button", { name: "Change payment" }).click(); await expect(me.getByText(`You now pay with: ${to}.`)).toBeVisible(); };
+  await change("JazzCash transfer"); await expect(me.getByRole("button", { name: "Pay with JazzCash" })).toHaveCount(0); await me.goto(`${orderUrl}?pay=failed`);
+  await expect(me.getByRole("radio", { name: "Cash on delivery" })).toBeVisible(); await me.getByText("Choose another way to pay", { exact: true }).click(); await change("JazzCash online");
   let sent = ""; await me.route("https://sandbox.jazzcash.com.pk/**", (r) => { sent = r.request().postData() ?? ""; return r.fulfill({ body: "stub" }); });
   await me.getByRole("button", { name: "Pay with JazzCash" }).click(); await me.waitForURL("https://sandbox.jazzcash.com.pk/**");
   const f = Object.fromEntries(new URLSearchParams(sent)); expect(f.pp_Amount).toBe("484000"); expect(f.pp_ReturnURL).toBe("http://localhost:3100/api/payments/jazzcash");
   const a: Record<string, string> = { pp_Amount: f.pp_Amount, pp_MerchantID: f.pp_MerchantID, pp_ResponseCode: "000", pp_TxnRefNo: f.pp_TxnRefNo };
   const hash = createHmac("sha256", "e2e-salt").update(["e2e-salt", a.pp_Amount, a.pp_MerchantID, a.pp_ResponseCode, a.pp_TxnRefNo].join("&")).digest("hex");
   expect((await request.post("/api/payments/jazzcash", { form: { ...a, pp_SecureHash: "0".repeat(64) }, maxRedirects: 0 })).status()).toBe(400);
-  await me.goto(orderUrl); await expect(me.getByText("Not paid")).toBeVisible();
+  await me.goto(orderUrl); await expect(me.getByText("Not paid")).toBeVisible(); const late = await me.context().newPage(); await late.goto(orderUrl); await late.getByText("Choose another way to pay", { exact: true }).click();
   expect((await request.post("/api/payments/jazzcash", { form: { ...a, pp_SecureHash: hash }, maxRedirects: 0 })).status()).toBe(303);
-  await me.reload(); await expect(me.locator(".status.good")).toHaveText("Paid");
+  await me.reload(); await expect(me.locator(".status.good")).toHaveText("Paid"); await expect(me.getByText("Choose another way to pay", { exact: true })).toHaveCount(0);
+  await late.getByRole("button", { name: "Change payment" }).click(); await expect(late.getByText("can no longer be changed")).toBeVisible(); // a page left open cannot undo a payment
+});
+test("buy now goes to the checkout, and does not add the item twice", async ({ browser }) => {
+  const me = await customer(browser, "Quick Buyer"), choose = async (button: string) => { await me.goto("/p/everyday-plain"); await me.getByText("Cotton", { exact: true }).click(); await me.getByRole("button", { name: button }).click(); };
+  await choose("Buy now"); await me.waitForURL("**/checkout"); await expect(me.locator(".sum")).toContainText("1 × Everyday Plain");
+  await choose("Add to cart"); await expect(me.getByText("Added to your cart.")).toBeVisible(); await me.getByRole("button", { name: "Buy now" }).click(); await me.waitForURL("**/checkout"); await expect(me.locator(".sum")).toContainText("2 × Everyday Plain");
+  await me.getByLabel("Address").fill("House 5, Street 9, Cantt"); await me.getByRole("button", { name: /Place order/ }).click(); await expect(me.getByText("Your order is placed")).toBeVisible();
 });

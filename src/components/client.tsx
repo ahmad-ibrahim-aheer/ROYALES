@@ -10,12 +10,13 @@ import { Liquid } from "./liquid";
 
 type Action = (prev: State, fd: FormData) => Promise<State>;
 
-/** A form that shows its result, keeps typed values after an error, and blocks double sends. */
-export function ActionForm({ action, children, submit, className = "form", kind = "btn", confirm, clear, codeField, first }: {
-  action: Action; children?: React.ReactNode; submit?: string; className?: string; kind?: string; confirm?: string; clear?: boolean; codeField?: boolean; first?: string;
+/** A form that shows its result, keeps typed values after an error, and blocks double sends. `extra` is a second button, which sends extra=yes. */
+export function ActionForm({ action, children, submit, extra, className = "form", kind = "btn", confirm, clear, codeField, first }: {
+  action: Action; children?: React.ReactNode; submit?: string; extra?: string; className?: string; kind?: string; confirm?: string; clear?: boolean; codeField?: boolean; first?: string;
 }) {
   const [state, run, busy] = useActionState(action, first ? { ok: first } : null);
   const form = useRef<HTMLFormElement>(null);
+  const send = submit && <button className={kind} disabled={busy}>{busy ? <><span className="spin" /> Please wait…</> : submit}</button>;
   useEffect(() => { if (clear && state?.ok) form.current?.reset(); }, [state, clear]);
   return (
     <form ref={form} className={className} action={run} onSubmit={(e) => {
@@ -30,7 +31,7 @@ export function ActionForm({ action, children, submit, className = "form", kind 
           <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus required /></div>
       )}
       {(state?.error || state?.ok) && <p className={`msg ${state.error ? "bad" : ""}`} role={state.error ? "alert" : "status"}>{state.error ?? state.ok}{state.link && <><br /><strong>{state.link}</strong></>}</p>}
-      {submit && <button className={kind} disabled={busy}>{busy ? <><span className="spin" /> Please wait…</> : submit}</button>}
+      {extra ? <div className="row">{send}<button className="btn line" name="extra" value="yes" disabled={busy}>{extra}</button></div> : send}
     </form>
   );
 }
@@ -164,6 +165,8 @@ export function NavLinks({ links, exact }: { links: NavLink[]; exact?: string })
 
 export function PayOnline({ order }: { order: string }) {
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
+  // Going back from JazzCash can bring this page back exactly as it was left
+  useEffect(() => { const back = (e: PageTransitionEvent) => { if (e.persisted) setState("idle"); }; addEventListener("pageshow", back); return () => removeEventListener("pageshow", back); }, []);
   return (
     <div className="stack">
       <button className="btn" disabled={state === "busy"} onClick={async () => {

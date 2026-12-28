@@ -6,7 +6,7 @@
 
 A cloth shop where the sun sets over the Badshahi Masjid while you scroll,<br>and the cloth moves like silk in your hand.
 
-**[Visit the shop](https://royale-amber.vercel.app)** · **[Meet the owner](https://ahmad-ibrahim-portfolio-eta.vercel.app/)** · **[Instagram](https://www.instagram.com/the_royales.4)**
+**[Visit the shop](https://royale-amber.vercel.app)** · **[Meet the owner](https://github.com/ahmad-ibrahim-aheer)** · **[Instagram](https://www.instagram.com/the_royales.4)**
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-111?logo=nextdotjs) ![React](https://img.shields.io/badge/React-19-111?logo=react) ![TypeScript](https://img.shields.io/badge/TypeScript-111?logo=typescript) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-111?logo=postgresql) ![three.js](https://img.shields.io/badge/three.js-111?logo=threedotjs)
 
@@ -45,7 +45,8 @@ A cloth shop where the sun sets over the Badshahi Masjid while you scroll,<br>an
 - cloth in the colour and material they choose, unstitched or stitched by a tailor of the shop
 - a cart, with items saved for later
 - likes, browsing history and shared links with visit counts
-- checkout with cash on delivery or JazzCash, and a page to follow each order
+- "Buy now", which goes straight to the checkout
+- checkout with cash on delivery or JazzCash, and a page to follow each order and to choose another way to pay
 
 **Blog staff** write, preview and publish posts in their own panel.
 
@@ -183,6 +184,6 @@ All in `public/brand`: `logo-gold` for dark backgrounds, `logo-for-light` for li
 
 <div align="center">
 
-Made by **[Ahmad Ibrahim](https://ahmad-ibrahim-portfolio-eta.vercel.app/)**
+Made by **[Ahmad Ibrahim](https://github.com/ahmad-ibrahim-aheer)**
 
 </div>

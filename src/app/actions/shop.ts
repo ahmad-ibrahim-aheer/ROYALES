@@ -1,9 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { cartItems, getDb, likes, orders, shares, users, views } from "@/db";
+import { cartItems, getDb, likes, orders, products, shares, users, views } from "@/db";
 import { actionUser, getUser } from "@/lib/auth";
 import { listProducts } from "@/lib/catalog";
 import { choiceProblem } from "@/lib/choice";
@@ -14,7 +14,7 @@ import { f, parse, safe } from "@/lib/form";
 import { gatewayConfig, startPayment } from "@/lib/jazzcash";
 import { allow } from "@/lib/rate";
 import { getSettings } from "@/lib/settings";
-import { products } from "@/db";
+import { statusLabel } from "@/lib/format";
 
 async function visible(id: number) {
   const [p] = await listProducts({ where: eq(products.id, id), limit: 1 });
@@ -36,8 +36,9 @@ export async function toggleLike(productId: number): Promise<{ liked: boolean } 
   return { liked: !gone.length };
 }
 
+/** Adds an item. "Buy now" (extra) goes on to the checkout, and does not add again what is already in the cart. */
 export const addToCart = safe(async (fd) => {
-  const v = parse(z.object({ productId: f.id, size: f.optional("Size", 20), colour: f.optional("Colour", 30), material: f.optional("Material", 40), stitched: z.string().optional(), tailor: f.optional("Tailor", 60), qty: f.int("Quantity", 1, 20), next: z.string().default("/shop") }), fd);
+  const v = parse(z.object({ productId: f.id, size: f.optional("Size", 20), colour: f.optional("Colour", 30), material: f.optional("Material", 40), stitched: z.string().optional(), tailor: f.optional("Tailor", 60), qty: f.int("Quantity", 1, 20), next: z.string().default("/shop"), extra: z.string().optional() }), fd);
   const user = await getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(v.next)}`);
   const p = await visible(v.productId);
@@ -48,11 +49,13 @@ export const addToCart = safe(async (fd) => {
   if (problem) throw new UserError(problem);
   const mine = await db.select().from(cartItems).where(and(eq(cartItems.userId, user.id), eq(cartItems.productId, p.id), eq(cartItems.saved, false)));
   const have = mine.reduce((n, i) => n + i.qty, 0), same = mine.find((i) => i.size === choice.size && i.colour === colour && i.material === material && i.tailor === choice.tailor)?.qty ?? 0;
-  if (p.stock < have + v.qty) throw new UserError(p.stock === 0 ? "This item is sold out." : `Only ${p.stock} in stock${have ? `, and ${have} in your cart already` : ""}.`);
-  const qty = Math.min(20, same + v.qty);
+  const add = v.extra ? Math.max(0, v.qty - same) : v.qty;
+  if (p.stock < have + add) throw new UserError(p.stock === 0 ? "This item is sold out." : `Only ${p.stock} in stock${have ? `, and ${have} in your cart already` : ""}.`);
+  const qty = Math.min(20, same + add);
   await db.insert(cartItems).values({ userId: user.id, productId: p.id, ...choice, qty })
     .onConflictDoUpdate({ target: [cartItems.userId, cartItems.productId, cartItems.size, cartItems.colour, cartItems.material, cartItems.tailor], set: { qty, saved: false } });
   revalidatePath("/", "layout");
+  if (v.extra) redirect("/checkout");
   return { ok: "Added to your cart." };
 });
 
@@ -72,13 +75,13 @@ export const updateCart = safe(async (fd) => {
   revalidatePath("/", "layout");
 });
 
+const payWay = z.enum(["cod", "jazzcash_transfer", "jazzcash_gateway"], "Choose how you want to pay.").refine((m) => m !== "jazzcash_gateway" || !!gatewayConfig(), "JazzCash online payment is not set up yet. Choose another way to pay.");
 export const checkOut = safe(async (fd) => {
   const user = await actionUser();
   const v = parse(z.object({
     name: f.text("Name", 80), phone: f.phone, city: f.city, address: f.text("Address", 300, 10), note: f.optional("Note", 300),
-    method: z.enum(["cod", "jazzcash_transfer", "jazzcash_gateway"], "Choose how you want to pay."), expectedTotal: z.coerce.number().int(),
+    method: payWay, expectedTotal: z.coerce.number().int(),
   }), fd);
-  if (v.method === "jazzcash_gateway" && !gatewayConfig()) throw new UserError("JazzCash online payment is not set up yet. Choose another way to pay.");
   if (!(await allow("order", user.id, 10, 3600))) throw new UserError("Too many orders in one hour. Try again later.");
   const db = await getDb();
   const { method, expectedTotal, ...delivery } = v;
@@ -94,6 +97,17 @@ async function myOrder(fd: FormData) {
   if (!order) throw new UserError("Order not found.");
   return order;
 }
+/** Checked again while saving, so a payment that arrives at the same moment is never lost. */
+const notPaid = inArray(orders.paymentStatus, ["unpaid", "rejected"]);
+/** The customer goes back and pays another way. Possible until the order is shipped, and never while a payment is being checked. */
+export const changePayment = safe(async (fd) => {
+  const order = await myOrder(fd), v = parse(z.object({ method: payWay }), fd);
+  const done = await (await getDb()).update(orders).set({ paymentMethod: v.method, paymentStatus: "unpaid" })
+    .where(and(eq(orders.id, order.id), inArray(orders.status, ["pending", "confirmed"]), notPaid)).returning({ id: orders.id });
+  if (!done.length) throw new UserError("The payment of this order can no longer be changed. Contact the shop.");
+  revalidatePath("/", "layout");
+  return { ok: `You now pay with: ${statusLabel[v.method]}.` };
+});
 export const sendTransferId = safe(async (fd) => {
   const order = await myOrder(fd);
   const { transferId } = parse(z.object({ transferId: z.string().trim().regex(/^[A-Za-z0-9]{8,20}$/, "Enter the transaction ID from the JazzCash SMS.") }), fd);
@@ -102,7 +116,7 @@ export const sendTransferId = safe(async (fd) => {
   const db = await getDb();
   const [used] = await db.select({ id: orders.id }).from(orders).where(eq(orders.transferId, transferId));
   if (used && used.id !== order.id) throw new UserError("This transaction ID was already used.");
-  await db.update(orders).set({ transferId, paymentStatus: "submitted" }).where(eq(orders.id, order.id));
+  await db.update(orders).set({ transferId, paymentStatus: "submitted" }).where(and(eq(orders.id, order.id), eq(orders.paymentMethod, "jazzcash_transfer"), notPaid));
   revalidatePath("/", "layout");
   return { ok: "Thank you. We will check the payment." };
 });

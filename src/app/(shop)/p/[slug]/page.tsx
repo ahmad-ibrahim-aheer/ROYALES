@@ -36,7 +36,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         <h1>{p.name}</h1>
         <div className="row"><Price p={p} big />{p.off > 0 && <span className="status wait">{p.off}% off</span>}<span className="small muted">{p.stock === 0 ? "Sold out" : p.stock <= 5 ? `Only ${p.stock} left` : "In stock"}</span></div>
         <p style={{ whiteSpace: "pre-line" }}>{p.description}</p>
-        {p.stock > 0 && <ActionForm action={addToCart} className="form" submit="Add to cart">
+        {p.stock > 0 && <ActionForm action={addToCart} className="form" submit="Add to cart" extra="Buy now">
           <input type="hidden" name="productId" value={p.id} /><input type="hidden" name="next" value={`/p/${p.slug}`} />
           <Choices colours={colourList(p.colours)} materials={sizeList(p.materials)} sizes={p.stitch && !tailors.length ? [] : sizes} tailors={tailors.length ? tailors : undefined} stitching={Number(shop.stitching)} price={p.final} max={Math.min(20, p.stock)} />
         </ActionForm>}

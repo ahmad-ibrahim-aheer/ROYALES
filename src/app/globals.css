@@ -2,7 +2,7 @@
 /* The names below are set again inside .night, so its colours follow its own dark scheme. */
 :root { color-scheme: light dark; }
 :root, .night {
-  --black: #111; --white: #fff; --gold: #e0ac3b; --sun: #e98a35;
+  --black: #111; --gold: #e0ac3b;
   --bg: light-dark(#e6e6e3, #070707);
   --card: light-dark(#fbfbfa, #131313);
   --soft: light-dark(#eeeeec, #1c1c1c);
@@ -36,7 +36,7 @@ a:hover { text-decoration-color: var(--gold); text-decoration-thickness: 2px; }
 img, svg { display: block; max-width: 100%; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 ::selection { background: var(--gold); color: var(--black); }
-.muted { color: var(--ink-2); } .small { font-size: .875rem; } .nums { font-variant-numeric: tabular-nums; } .mono { font-family: var(--mono), monospace; font-size: .78rem; }
+.muted { color: var(--ink-2); } .small { font-size: .875rem; } .nums { font-variant-numeric: tabular-nums; }
 .wrap { width: min(1240px, 100% - 2rem); margin-inline: auto; }
 main { flex: 1; } .page { padding-block: 2rem 5rem; }
 .stack { display: grid; gap: 1rem; align-content: start; } .stack-lg { display: grid; gap: 2.25rem; align-content: start; }
@@ -186,7 +186,7 @@ body:has(.cloth) .announce { width: fit-content; margin: .5rem auto 0; padding: 
 .side-body { display: none; } .side[data-open] .side-body { display: contents; }
 @media (min-width: 960px) {
   .panel { grid-template-columns: 248px minmax(0, 1fr); transition: grid-template-columns .5s var(--ease); } .panel:has(.side[data-slim]) { grid-template-columns: 74px minmax(0, 1fr); } .side { position: sticky; top: .75rem; height: calc(100dvh - 1.5rem); overflow: hidden auto; scrollbar-width: none; } .side-body { display: contents; } .menu { display: none; } .sheet { padding: 1.6rem clamp(1.25rem, 2.4vw, 2.25rem) 4rem; }
-  .side[data-slim] :is(.find, .me .theme, .who > div, .side-h > a, .t, .side-t, summary svg:last-child, .count) { display: none; } .side[data-slim] details .side-g { padding-left: 0; } .side[data-slim] nav a, .side[data-slim] summary { justify-content: center; } .side[data-slim] .who { justify-content: center; } .side[data-slim] .me button, .side[data-slim] .me a { justify-content: center; }
+  .side[data-slim] :is(.find, .me .theme, .who > div, .side-h > a, .t, summary svg:last-child, .count) { display: none; } .side[data-slim] details .side-g { padding-left: 0; } .side[data-slim] nav a, .side[data-slim] summary { justify-content: center; } .side[data-slim] .who { justify-content: center; } .side[data-slim] .me button, .side[data-slim] .me a { justify-content: center; }
 }
 @media (max-width: 959px) { .slim { display: none; } }
 

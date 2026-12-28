@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Host_Grotesk } from "next/font/google";
+import { Host_Grotesk } from "next/font/google";
 import { cookies } from "next/headers";
 import { LiquidGlass } from "@/components/glass";
 import { ZoneFade } from "@/components/motion";
@@ -7,7 +7,6 @@ import { siteUrl } from "@/lib/changed";
 import "./globals.css";
 
 const font = Host_Grotesk({ subsets: ["latin"], variable: "--font", display: "swap" });
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--mono", display: "swap" });
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "Royale, unstitched cloth and tailoring", template: "%s | Royale" },
@@ -17,5 +16,5 @@ export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme
 
 export default async function Root({ children }: { children: React.ReactNode }) {
   const theme = (await cookies()).get("theme")?.value;
-  return <html lang="en" className={`${font.variable} ${mono.variable}`} data-theme={theme === "light" || theme === "dark" ? theme : undefined} suppressHydrationWarning><body><ZoneFade>{children}</ZoneFade><LiquidGlass /></body></html>;
+  return <html lang="en" className={font.variable} data-theme={theme === "light" || theme === "dark" ? theme : undefined} suppressHydrationWarning><body><ZoneFade>{children}</ZoneFade><LiquidGlass /></body></html>;
 }

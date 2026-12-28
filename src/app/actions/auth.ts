@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lt } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, passwordResets, sessions, users } from "@/db";
 import { actionUser, audit, clientIp, endOtherSessions, endSession, homeFor, safeNext, startSession } from "@/lib/auth";
@@ -27,7 +27,8 @@ export const logIn = safe(async (fd) => {
     if (!v.code) return { needCode: true };
     const step = checkTotp(decrypt(user.totpSecret), v.code.replace(/\s/g, ""), user.totpLastStep);
     if (!step) return { needCode: true, error: "This code is not right. Enter the newest code from your app." };
-    await db.update(users).set({ totpLastStep: step }).where(eq(users.id, user.id));
+    const [first] = await db.update(users).set({ totpLastStep: step }).where(and(eq(users.id, user.id), lt(users.totpLastStep, step))).returning({ id: users.id });
+    if (!first) return { needCode: true, error: "This code was already used. Wait for the next one." };
   }
   await startSession(user);
   redirect(user.role === "customer" ? safeNext(v.next, "/account") : homeFor(user.role));
@@ -66,7 +67,9 @@ export const changePassword = safe(async (fd) => {
   const user = await actionUser();
   const v = parse(z.object({ current: z.string().max(200), password: f.password }), fd);
   await confirmPassword(user.id, v.current);
-  await (await getDb()).update(users).set({ passwordHash: await hashPassword(v.password) }).where(eq(users.id, user.id));
+  const db = await getDb();
+  await db.update(users).set({ passwordHash: await hashPassword(v.password) }).where(eq(users.id, user.id));
+  await db.delete(passwordResets).where(eq(passwordResets.userId, user.id)); // an old reset link must not undo this
   await endOtherSessions(user.id);
   return { ok: "Password changed. Other devices were logged out." };
 });

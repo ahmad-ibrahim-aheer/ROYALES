@@ -35,7 +35,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <div className="stack" style={{ gap: ".75rem" }}><Logo height={18} /><p className="small muted">{[s.contactPhone, s.contactEmail].filter(Boolean).join(", ") || "Delivery all over Pakistan"}</p></div>
       <nav aria-label="Footer">{foot.map((l) => <Link key={l.href} href={l.href}><span className="glass"><Icon name={l.icon} size={22} /></span>{l.label}</Link>)}
         {s.instagram && <a href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noopener noreferrer"><span className="glass"><Icon name="instagram" size={22} /></span>Instagram</a>}</nav>
-      <a className="owner glass" href="https://ahmad-ibrahim-portfolio-eta.vercel.app/" target="_blank" rel="noopener noreferrer"><Icon name="work" size={22} /><span><strong>Ahmad Ibrahim</strong><br /><span className="small muted">Owner, see portfolio</span></span><Icon name="go" size={18} /></a>
+      <a className="owner glass" href="https://github.com/ahmad-ibrahim-aheer" target="_blank" rel="noopener noreferrer"><Icon name="work" size={22} /><span><strong>Ahmad Ibrahim</strong><br /><span className="small muted">Owner, see GitHub</span></span><Icon name="go" size={18} /></a>
       <ThemeSwitch value={theme} />
     </div></footer>
     <Liquid className="dock lens" label="Phone menu"><NavLinks exact="/" links={[{ href: "/", label: "Home", icon: "home" }, { href: "/shop", label: "Shop", icon: "shirt" }, { href: "/account/likes", label: "Likes", icon: "heart" }, { href: "/cart", label: "Cart", icon: "cart", count: inCart }, { href: mine, label: user ? "Account" : "Log in", icon: "person" }]} /></Liquid>
