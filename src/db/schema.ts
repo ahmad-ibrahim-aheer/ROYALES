@@ -89,6 +89,8 @@ export const products = pgTable("products", {
   imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
   /** More photos, shown after the first one. */
   photos: uuid("photos").array().notNull().default([]),
+  /** The photo that moves as silk. Without a choice it is the first one. */
+  silkId: uuid("silk_id").references(() => images.id, { onDelete: "set null" }),
   art: text("art"),
   featured: boolean("featured").notNull().default(false),
   hidden: boolean("hidden").notNull().default(false),

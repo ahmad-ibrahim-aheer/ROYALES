@@ -11,7 +11,7 @@ export const likeCount = sql<number>`(select count(*) from likes l where l.produ
 
 export const productFields = {
   id: products.id, slug: products.slug, name: products.name, description: products.description,
-  price: products.price, stock: products.stock, sizes: products.sizes, colours: products.colours, materials: products.materials, stitch: products.stitch, categoryId: products.categoryId, imageId: products.imageId, photos: products.photos, art: products.art, cloth: categories.cloth,
+  price: products.price, stock: products.stock, sizes: products.sizes, colours: products.colours, materials: products.materials, stitch: products.stitch, categoryId: products.categoryId, imageId: products.imageId, photos: products.photos, silkId: products.silkId, art: products.art, cloth: categories.cloth,
   featured: products.featured, hidden: products.hidden, createdAt: products.createdAt,
   category: categories.name, categorySlug: categories.slug, categoryHidden: categories.hidden,
   off: percentOff, final: finalPrice, likes: likeCount,

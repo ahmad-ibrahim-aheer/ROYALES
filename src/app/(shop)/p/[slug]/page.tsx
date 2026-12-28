@@ -4,7 +4,7 @@ import { ne } from "drizzle-orm";
 import { addToCart } from "@/app/actions/shop";
 import { ViewTransition } from "react";
 import { Facts } from "@/components/facts";
-import { slidesOf, Window } from "@/components/art";
+import { silkOf, slidesOf, Window } from "@/components/art";
 import { Gallery } from "@/components/gallery";
 import { Choices, DyeRoom } from "@/components/choices";
 import { colourList, sizeList } from "@/lib/format";
@@ -26,14 +26,14 @@ export async function generateMetadata({ params }: Props) {
 export default async function ProductPage({ params, searchParams }: Props) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
-  const { s } = await searchParams, sizes = sizeList(p.sizes), slides = slidesOf(p);
+  const { s } = await searchParams, sizes = sizeList(p.sizes), slides = slidesOf(p), silk = silkOf(p);
   const [shop, liked, more] = await Promise.all([getSettings(), likedIds(), listProducts({ category: p.categorySlug, limit: 4, where: ne(products.id, p.id) })]);
   const tailors = p.stitch ? sizeList(shop.tailors) : [];
   return <div>
     <Facts data={productData(p)} />
     <TrackView productId={p.id} share={typeof s === "string" ? s : undefined} />
     <DyeRoom><section className="wrap item">
-      <ViewTransition name={`item-${p.id}`} share="morph" default="none"><div className="item-pics">{slides.length ? <Gallery slides={slides} tone={colourList(p.colours)[0]?.hex ?? "#c8952e"} name={p.name} /> : <Window name={p.name} />}</div></ViewTransition>
+      <ViewTransition name={`item-${p.id}`} share="morph" default="none"><div className="item-pics">{slides.length ? <Gallery slides={slides} silk={silk === undefined ? undefined : silk && `/img/${silk}`} tone={colourList(p.colours)[0]?.hex ?? "#c8952e"} name={p.name} /> : <Window name={p.name} />}</div></ViewTransition>
       <div className="details stack">
         <Link className="small" href={`/shop?category=${p.categorySlug}`}>{p.category}</Link>
         <h1>{p.name}</h1>

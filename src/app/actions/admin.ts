@@ -24,14 +24,17 @@ export const saveProduct = safe(async (fd) => {
     stock: f.int("Stock", 0, 1_000_000), sizes: list("Sizes", 200, 20), materials: list("Materials", 400, 40), stitch: f.check,
     colours: list("Colours", 1000, 38).refine((s) => sizeList(s).every((x) => /^[^#]*[^#\s] #[0-9a-f]{6}$/i.test(x)), "Give every colour a name.").refine((s) => new Set(colourList(s).map((c) => c.name)).size === colourList(s).length, "Two colours have the same name."), categoryId: z.coerce.number("Choose a category.").int().positive("Choose a category."), featured: f.check, hidden: f.check,
   }).refine((x) => !x.stitch || x.sizes, "Add the sizes that a tailor can stitch."), fd);
-  const imageId = await saveImage(fd.get("image"));
+  const imageId = id ? await saveImage(fd.get("image")) : undefined;
   const values = { ...v, ...(imageId ? { imageId, art: null } : {}) };
   const db = await getDb();
   if (id) await db.update(products).set(values).where(eq(products.id, id));
   else {
+    const files = fd.getAll("images").filter((x) => x instanceof File && x.size > 0), ids: string[] = [];
+    if (files.length > 8) throw new UserError("An item can have 8 photos.");
+    for (const x of files) ids.push((await saveImage(x))!);
     const base = slugify(v.name);
     const [taken] = await db.select({ id: products.id }).from(products).where(eq(products.slug, base));
-    await db.insert(products).values({ ...values, slug: taken ? `${base}-${token(3).toLowerCase().replace(/[^a-z0-9]/g, "x")}` : base });
+    await db.insert(products).values({ ...values, imageId: ids[0], photos: ids.slice(1), silkId: ids[Number(fd.get("silk"))], slug: taken ? `${base}-${token(3).toLowerCase().replace(/[^a-z0-9]/g, "x")}` : base });
   }
   await changed(me, `${id ? "Edited" : "Added"} product ${v.name} (${rs(v.price)}, ${v.stock} in stock)`);
   if (!id) redirect("/admin/products?saved=1");
@@ -48,6 +51,14 @@ export const addPhoto = safe(async (fd) => {
   await db.update(products).set(p.imageId ? { photos: [...p.photos, photo] } : { imageId: photo, art: null }).where(eq(products.id, id));
   await changed(me, `Added a photo to ${p.name}`);
   return { ok: "Photo added." };
+});
+/** Chooses the photo that moves as silk on the page of the item. */
+export const setSilk = safe(async (fd) => {
+  const me = await actionUser("admin"), id = f.id.parse(fd.get("id")), photo = f.uuid.parse(fd.get("photo")), db = await getDb();
+  const [p] = await db.select().from(products).where(eq(products.id, id));
+  if (!p || !photosOf(p).includes(photo)) throw new UserError("This photo is already removed.");
+  await db.update(products).set({ silkId: photo }).where(eq(products.id, id));
+  await changed(me, `Chose the silk picture of ${p.name}`);
 });
 export const removePhoto = safe(async (fd) => {
   const me = await actionUser("admin"), id = f.id.parse(fd.get("id")), photo = f.uuid.parse(fd.get("photo")), db = await getDb();

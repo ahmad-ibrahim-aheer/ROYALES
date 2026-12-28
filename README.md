@@ -19,7 +19,7 @@ A cloth shop where the sun sets over the Badshahi Masjid while you scroll,<br>an
 | | |
 |---|---|
 | **A day in Lahore** | The first screen is a 3D Badshahi Masjid. Scroll, and sunrise turns into noon, dusk and a starry night. Open the login page and the sky stays exactly as you left it. |
-| **See the cloth from all sides** | Slide through the pictures with a finger or the arrows, and look closer at the weave. Without photos, the shop draws the cloth in the colour you pick. |
+| **See the cloth from all sides** | Slide through the pictures with a finger or the arrows, and look closer at the weave. Switch to the silk view and one picture turns into cloth that folds in your hand. Without photos, the shop draws the cloth in the colour you pick. |
 | **From cloth to stitched** | Choose the colour and material first. Take the cloth as it is, or pick a size and a tailor and get it stitched for one fixed price. |
 | **Real liquid glass** | Menus and buttons bend the page behind them and mirror it along their edges. One floating pill slides between the choices. |
 | **Help on WhatsApp** | A green button on every shop page opens a chat with the shop. Set the number in **Admin > Settings**. |
@@ -83,7 +83,7 @@ src
 │   ├── (panel)       admin and blog staff
 │   ├── actions       everything a form can do, checked on the server
 │   └── api           live updates, view counts, JazzCash answers
-├── components        glass, sliding pill, gallery, masjid, forms, charts
+├── components        glass, sliding pill, gallery, silk, masjid, forms, charts
 ├── scene             the 3D masjid and the moving cloth
 ├── lib               prices, checkout, login, payments, analytics
 └── db                tables, setup and demo items
@@ -165,8 +165,9 @@ Vercel's free Hobby plan is for personal, non-commercial use. It is fine for sho
 
 - **Colours and materials:** add them to each product in **Admin > Products**. Without a photo, the shop shows folded cloth in these colours.
 - **Your own photos:** open an item in **Admin > Products** and add up to 8 square pictures. A photo keeps its own colour when a visitor picks another one.
+- **Silk view:** when you add an item, choose which of its pictures moves as silk. Change it later with "Use as silk" on the page of the product.
 - **Stitching:** set the tailors and the fixed tailoring price in **Admin > Settings**. Sales lower the price of the cloth, never the tailoring.
-- **Things that are not cloth:** turn off "show folded cloth" in **Admin > Categories** and "our tailors can stitch" on the product.
+- **Things that are not cloth:** turn off "These items are cloth" in **Admin > Categories** and "our tailors can stitch" on the product.
 
 ## JazzCash
 

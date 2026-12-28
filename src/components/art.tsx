@@ -8,6 +8,8 @@ export const pictureOf = ({ art, imageId, colours = "", tone }: Pic) => {
   const fold = art && folds.includes(art) ? art : colours && "satin";
   return fold ? { src: `/looks/${fold}.webp`, tone: tone ?? colourList(colours)[0]?.hex ?? "#c8952e" } : undefined;
 };
+/** The picture that moves as silk: the chosen photo, or else the first. Null is plain cloth in its colour, undefined is no silk view. */
+export const silkOf = (p: { imageId: string | null; photos: string[]; silkId: string | null; cloth: boolean }) => (!p.cloth ? undefined : p.silkId && [p.imageId, ...p.photos].includes(p.silkId) ? p.silkId : p.imageId);
 export type Slide = { src: string; dyed?: boolean; edge?: boolean };
 /** All pictures of an item: its photos, or cloth from every side until there are photos. */
 export const slidesOf = (p: Pic & { photos: string[]; cloth: boolean }): Slide[] => {

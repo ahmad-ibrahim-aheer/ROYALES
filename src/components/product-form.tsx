@@ -2,6 +2,7 @@ import { saveProduct } from "@/app/actions/admin";
 import type { categories, products } from "@/db";
 import { ActionForm } from "./client";
 import { ColourRows } from "./colour-rows";
+import { PhotoPicker } from "./photo-picker";
 import { Field } from "./ui";
 export const ProductForm = ({ p, cats }: { p?: typeof products.$inferSelect; cats: (typeof categories.$inferSelect)[] }) => (
   <ActionForm action={saveProduct} submit={p ? "Save product" : "Add product"}>
@@ -14,7 +15,7 @@ export const ProductForm = ({ p, cats }: { p?: typeof products.$inferSelect; cat
     <Field label="Materials" name="materials" defaultValue={p?.materials.replaceAll(",", ", ")} placeholder="Cotton, Lawn, Linen" maxLength={400} hint="Put a comma between materials. All of them have the same price, so add a separate product for a material that costs more." />
     <label className="tick"><input type="checkbox" name="stitch" defaultChecked={p ? p.stitch : true} /> This is cloth that our tailors can stitch</label>
     <Field label="Sizes" name="sizes" defaultValue={p?.sizes.replaceAll(",", ", ")} placeholder="S, M, L, XL" maxLength={200} hint="Put a comma between sizes. For cloth, these are the sizes a tailor can stitch. Leave empty for items without sizes." />
-    <Field label={p?.imageId || p?.art ? "Change picture" : "Picture"} name="image" type="file" accept="image/jpeg,image/png,image/webp" hint="JPG, PNG or WebP, up to 3.5 MB." />
+    {p ? <Field label={p.imageId || p.art ? "Change picture" : "Picture"} name="image" type="file" accept="image/jpeg,image/png,image/webp" hint="JPG, PNG or WebP, up to 3.5 MB." /> : <PhotoPicker />}
     <label className="tick"><input type="checkbox" name="featured" defaultChecked={p?.featured} /> Show at the top of the home page</label>
     <label className="tick"><input type="checkbox" name="hidden" defaultChecked={p?.hidden} /> Hide from the shop</label>
   </ActionForm>

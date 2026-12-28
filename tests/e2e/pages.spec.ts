@@ -67,6 +67,12 @@ test("the pictures of an item slide, open close up and take on the colour", asyn
   await page.getByRole("button", { name: "Look closer" }).click(); const big = page.getByRole("dialog"); await expect(big).toBeVisible(); await big.locator(".shot").click(); await expect(big.locator("[data-big]")).toHaveCount(1); await big.getByRole("button", { name: "Close" }).click(); await expect(big).toBeHidden();
   await page.getByLabel("Maroon").check(); await expect(page.locator(".gallery .window").first()).toHaveCSS("background-color", "rgb(110, 31, 42)");
 });
+test("the silk view shows one cloth that can be grabbed, and the simple view brings the pictures back", async ({ page }) => {
+  await page.goto("/p/festive-shine"); await page.getByRole("button", { name: "Silk view" }).click(); const silk = page.locator(".silk"), hint = page.locator(".hint"); await expect(page.locator(".silk[data-ready]")).toHaveCount(1); await expect(page.getByRole("button", { name: "Next picture" })).toHaveCount(0); await expect(page.locator(".thumbs")).toBeHidden();
+  await page.waitForTimeout(700); const flat = await silk.screenshot(), b = (await silk.boundingBox())!; await page.mouse.move(b.x + 150, b.y + 250); await page.mouse.down(); await page.mouse.move(b.x + 320, b.y + 150, { steps: 15 }); await expect(hint).toHaveAttribute("data-gone", "true"); await page.waitForTimeout(500); expect((await silk.screenshot()).equals(flat)).toBe(false); await page.mouse.up();
+  await page.getByLabel("Maroon").check(); await expect(silk).toHaveCSS("background-color", "rgb(110, 31, 42)");
+  await page.getByRole("button", { name: "Simple view" }).click(); await expect(silk).toHaveCount(0); await expect(page.locator(".thumbs")).toBeVisible();
+});
 test("WhatsApp opens from the green button and from the bottom of the page", async ({ page }) => {
   await page.goto("/shop"); await expect(page.getByRole("link", { name: "Chat with us on WhatsApp" })).toHaveAttribute("href", "https://wa.me/923086772082"); await expect(page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/923086772082");
 });
