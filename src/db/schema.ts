@@ -1,0 +1,202 @@
+import { sql } from "drizzle-orm";
+import {
+  bigserial, boolean, customType, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uuid, check,
+} from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (v) => Buffer.from(v),
+});
+const at = (name: string) => timestamp(name, { withTimezone: true });
+const created = () => at("created_at").notNull().defaultNow();
+
+export const roleEnum = pgEnum("role", ["customer", "staff", "admin"]);
+export const orderStatus = pgEnum("order_status", ["pending", "confirmed", "shipped", "delivered", "cancelled"]);
+export const payMethod = pgEnum("payment_method", ["cod", "jazzcash_transfer", "jazzcash_gateway"]);
+export const payStatus = pgEnum("payment_status", ["unpaid", "submitted", "paid", "rejected"]);
+export const saleScope = pgEnum("sale_scope", ["all", "category", "product"]);
+
+/** Everyone who can log in: customers, blog staff and admins. */
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  role: roleEnum("role").notNull().default("customer"),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  phone: text("phone").notNull().default(""),
+  city: text("city").notNull().default("Other"),
+  address: text("address").notNull().default(""),
+  totpSecret: text("totp_secret"),
+  totpLastStep: integer("totp_last_step").notNull().default(0),
+  disabled: boolean("disabled").notNull().default(false),
+  createdAt: created(),
+}, (t) => [index("users_role_idx").on(t.role)]);
+
+/** Logged-in devices. Only a hash of the cookie is stored. */
+export const sessions = pgTable("sessions", {
+  id: text("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  device: text("device").notNull().default(""),
+  expiresAt: at("expires_at").notNull(),
+  createdAt: created(),
+}, (t) => [index("sessions_user_idx").on(t.userId)]);
+
+export const passwordResets = pgTable("password_resets", {
+  id: text("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: at("expires_at").notNull(),
+});
+
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: at("reset_at").notNull(),
+});
+
+export const images = pgTable("images", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  data: bytea("data").notNull(),
+  createdAt: created(),
+});
+
+export const categories = pgTable("categories", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  position: integer("position").notNull().default(0),
+  /** Cloth moves like silk on the page of the item. Turn it off for shoes, watches and so on. */
+  cloth: boolean("cloth").notNull().default(true),
+  hidden: boolean("hidden").notNull().default(false),
+});
+
+/** Prices are whole rupees. */
+export const products = pgTable("products", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  price: integer("price").notNull(),
+  stock: integer("stock").notNull().default(0),
+  /** Sizes on sale, separated by commas, such as "S,M,L". Empty means the item has no sizes. Stock is counted for all sizes together. */
+  sizes: text("sizes").notNull().default(""),
+  categoryId: integer("category_id").notNull().references(() => categories.id, { onDelete: "restrict" }),
+  imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
+  art: text("art"),
+  featured: boolean("featured").notNull().default(false),
+  hidden: boolean("hidden").notNull().default(false),
+  createdAt: created(),
+}, (t) => [
+  index("products_category_idx").on(t.categoryId),
+  check("products_price_ok", sql`${t.price} > 0`),
+  check("products_stock_ok", sql`${t.stock} >= 0`),
+]);
+
+export const sales = pgTable("sales", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  percent: integer("percent").notNull(),
+  scope: saleScope("scope").notNull(),
+  categoryId: integer("category_id").references(() => categories.id, { onDelete: "cascade" }),
+  productId: integer("product_id").references(() => products.id, { onDelete: "cascade" }),
+  startsAt: at("starts_at").notNull(),
+  endsAt: at("ends_at").notNull(),
+  active: boolean("active").notNull().default(true),
+}, (t) => [check("sales_percent_ok", sql`${t.percent} between 1 and 90`)]);
+
+export const cartItems = pgTable("cart_items", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  size: text("size").notNull().default(""),
+  qty: integer("qty").notNull().default(1),
+  saved: boolean("saved").notNull().default(false),
+  createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.userId, t.productId, t.size] })]);
+
+export const likes = pgTable("likes", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.userId, t.productId] }), index("likes_product_idx").on(t.productId)]);
+
+/** Browsing history. user_id is empty for visitors who are not logged in. */
+export const views = pgTable("views", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: created(),
+}, (t) => [index("views_user_idx").on(t.userId, t.createdAt), index("views_product_idx").on(t.productId)]);
+
+export const shares = pgTable("shares", {
+  code: text("code").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  channel: text("channel").notNull(),
+  visits: integer("visits").notNull().default(0),
+  createdAt: created(),
+}, (t) => [index("shares_user_idx").on(t.userId)]);
+
+export const orders = pgTable("orders", {
+  id: serial("id").primaryKey(),
+  publicId: text("public_id").notNull().unique(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  status: orderStatus("status").notNull().default("pending"),
+  paymentMethod: payMethod("payment_method").notNull(),
+  paymentStatus: payStatus("payment_status").notNull().default("unpaid"),
+  /** Transaction ID typed by the customer after a JazzCash transfer. */
+  transferId: text("transfer_id").unique(),
+  subtotal: integer("subtotal").notNull(),
+  shipping: integer("shipping").notNull(),
+  total: integer("total").notNull(),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  city: text("city").notNull(),
+  address: text("address").notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: created(),
+}, (t) => [index("orders_user_idx").on(t.userId), index("orders_created_idx").on(t.createdAt)]);
+
+export const orderItems = pgTable("order_items", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  productId: integer("product_id").references(() => products.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  size: text("size").notNull().default(""),
+  unitPrice: integer("unit_price").notNull(),
+  qty: integer("qty").notNull(),
+}, (t) => [index("order_items_order_idx").on(t.orderId)]);
+
+/** One row per attempt to pay through the JazzCash merchant gateway. */
+export const payments = pgTable("payments", {
+  ref: text("ref").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(),
+  status: text("status").notNull().default("started"),
+  responseCode: text("response_code"),
+  response: jsonb("response"),
+  createdAt: created(),
+});
+
+export const posts = pgTable("posts", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  excerpt: text("excerpt").notNull().default(""),
+  body: text("body").notNull().default(""),
+  imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
+  art: text("art"),
+  authorId: uuid("author_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  published: boolean("published").notNull().default(false),
+  publishedAt: at("published_at"),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+});
+
+export const settings = pgTable("settings", { key: text("key").primaryKey(), value: text("value").notNull() });
+
+/** Who changed what in the admin and staff panels. */
+export const auditLog = pgTable("audit_log", {
+  id: serial("id").primaryKey(),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  action: text("action").notNull(),
+  createdAt: created(),
+});

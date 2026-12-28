@@ -1,0 +1,1 @@
+ALTER TABLE "categories" ADD COLUMN "cloth" boolean DEFAULT true NOT NULL;

@@ -1,0 +1,180 @@
+<div align="center">
+
+<img src="public/brand/logo-metallic.png" alt="Royale" width="300">
+
+### Dressed from morning to night
+
+An online clothing shop where the sun sets over the Badshahi Masjid while you scroll,<br>and the clothes move like silk in your hand.
+
+**[Visit the shop](https://royale-amber.vercel.app)** · **[Meet the owner](https://ahmad-ibrahim-portfolio-eta.vercel.app/)** · **[Instagram](https://www.instagram.com/the_royales.4)**
+
+![Next.js](https://img.shields.io/badge/Next.js-16-111?logo=nextdotjs) ![React](https://img.shields.io/badge/React-19-111?logo=react) ![TypeScript](https://img.shields.io/badge/TypeScript-111?logo=typescript) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-111?logo=postgresql) ![three.js](https://img.shields.io/badge/three.js-111?logo=threedotjs)
+
+<img src="docs/night.webp" alt="The first screen of the shop at night, with the lit Badshahi Masjid under the moon">
+
+</div>
+
+## What makes it different
+
+| | |
+|---|---|
+| **A day in Lahore** | The first screen is a 3D Badshahi Masjid. Scroll, and sunrise turns into noon, dusk and a starry night. Open the login page and the sky stays exactly as you left it. |
+| **Cloth you can grab** | Each item fills the screen as a sheet of silk. Take it with a finger or the mouse and it folds, swings and settles. |
+| **Real liquid glass** | Menus and buttons bend the page behind them and mirror it along their edges. One floating pill slides between the choices. |
+| **Light, dark or auto** | The new theme opens as a circle from the button you touch. |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/morning.webp" alt="The first screen in the morning"></td>
+<td width="50%"><img src="docs/item.webp" alt="An item shown as silk, with its details on glass"></td>
+</tr>
+<tr>
+<td><img src="docs/login.webp" alt="The login card in front of the masjid at night"></td>
+<td><img src="docs/admin.webp" alt="The admin dashboard"></td>
+</tr>
+</table>
+
+<div align="center"><img src="docs/phone-night.webp" alt="The shop on a phone at night" width="260"> &nbsp; <img src="docs/phone.webp" alt="The bottom of the shop on a phone" width="260"></div>
+
+## What everyone can do
+
+**Visitors** look around, search, filter by category, read the blog and see running sales.
+
+**Customers** also get:
+- a cart, with items saved for later
+- likes, browsing history and shared links with visit counts
+- checkout with cash on delivery or JazzCash, and a page to follow each order
+
+**Blog staff** write, preview and publish posts in their own panel.
+
+**Admins** run the whole shop:
+- add, change, hide and delete products, categories and sales
+- confirm, ship and cancel orders, and check JazzCash transfers
+- see views, likes, orders and order value, by time and by city
+- manage customers, staff and shop settings, and read who changed what
+
+A change in a panel reaches open pages by itself within about 15 seconds.
+
+## How it is built
+
+```mermaid
+flowchart LR
+  V[Visitor] --> P[Security headers<br>src/proxy.ts]
+  P --> S[Shop]
+  P --> G[Login pages]
+  P --> A[Admin and blog panels]
+  S --> R[Server actions<br>and shop rules]
+  G --> R
+  A --> R
+  R --> D[(PostgreSQL)]
+  R <--> J[JazzCash]
+```
+
+```text
+src
+├── app
+│   ├── (shop)        home, shop, sale, item, cart, checkout, blog, account
+│   ├── (gate)        login, sign up, password reset, team login
+│   ├── (panel)       admin and blog staff
+│   ├── actions       everything a form can do, checked on the server
+│   └── api           live updates, view counts, JazzCash answers
+├── components        glass, sliding pill, silk, masjid, forms, charts
+├── scene             the 3D masjid and the moving cloth
+├── lib               prices, checkout, login, payments, analytics
+└── db                tables, setup and demo items
+drizzle               database changes, in order
+tests                 unit tests and browser tests
+```
+
+<details>
+<summary><b>The database tables</b></summary>
+
+| Table | What it holds |
+|---|---|
+| `users`, `sessions` | everyone who can log in, and their logged-in devices |
+| `categories`, `products`, `sales`, `images` | the shop |
+| `cart_items` | carts and items saved for later |
+| `likes`, `views`, `shares` | customer activity, used for the dashboard |
+| `orders`, `order_items`, `payments` | orders and JazzCash attempts |
+| `posts` | the blog |
+| `settings`, `audit_log` | shop settings and who changed what |
+
+`src/db/schema.ts` describes every table. After you change it, run `npm run db:generate`.
+
+</details>
+
+## Safe by design
+
+- Prices, stock and totals always come from the database, never from the browser.
+- An order is one single step: it happens completely or not at all, and stock can never go below zero.
+- Passwords are stored as hashes, the team can turn on two-step login, and repeated login attempts are limited.
+- A strict content security policy with a fresh key for every page.
+
+## Start it on your PC
+
+You need Node.js 22 or newer.
+
+```powershell
+npm install
+npm run setup
+npm run dev
+```
+
+Open http://localhost:3000. `npm run setup` makes the file `.env.local` with random passwords. The logins are in its `SEED_` lines.
+
+| Who | Where to log in |
+|---|---|
+| Admin and blog staff | http://localhost:3000/staff/login |
+| Customer | http://localhost:3000/login |
+
+The data is a real PostgreSQL database kept in `.data/db`. To start again, stop the site, delete the `.data` folder and run `npm run setup`. For a shop without demo items, run `npm run setup:empty` instead.
+
+## Put it online for free
+
+1. **Database:** make a free project at neon.com and copy the *pooled* connection string.
+2. **Code:** fork this repository, or push your own copy. `.env.local` and `.data` are left out automatically.
+3. **Accounts:** on your PC, run this once. It makes the tables and the admin and staff logins from your `.env.local`.
+   ```powershell
+   $env:DATABASE_URL="paste the Neon string"; npm run setup:empty
+   ```
+   Use `npm run setup` to include the demo items. Close this PowerShell window afterwards.
+4. **Website:** import the repository at vercel.com and add these settings before you deploy:
+
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | the Neon string |
+   | `AUTH_SECRET` | a new random text of at least 32 characters, not the one from your PC |
+   | `SITE_URL` | the shop address, such as `https://royale.vercel.app` |
+
+5. Log in, change the admin password and turn on two-step login in **Settings**.
+
+Vercel's free Hobby plan is for personal, non-commercial use. It is fine for showing the site. Move to a paid plan before you sell.
+
+## Clothes that move like silk
+
+The page of an item fills the screen with its picture as a piece of silk. It moves when a visitor scrolls, or grabs it with a mouse or finger. Add a tall picture (for example 1200 × 1500) in **Admin > Products**; a plain background looks best. For shoes, watches and other things that are not cloth, turn off "show them as moving silk" in **Admin > Categories**.
+
+## JazzCash
+
+- **Transfer:** enter your number and account name in **Admin > Settings**. Customers send the money and type the transaction ID. Check the ID in your JazzCash account, then press **Payment received** on the order. The site cannot check a transfer by itself.
+- **Online payment:** needs a JazzCash merchant account. Add `JAZZCASH_MERCHANT_ID`, `JAZZCASH_PASSWORD`, `JAZZCASH_INTEGRITY_SALT` and `JAZZCASH_MODE` (`sandbox` first, then `live`). Make test payments in the sandbox before you go live.
+
+## Tests
+
+```powershell
+npm test
+npm run build
+npm run test:e2e
+```
+
+## Logo files
+
+All in `public/brand`: `logo-gold` for dark backgrounds, `logo-for-light` for light ones, `logo-metallic.png` with the original shine, `crown.svg`, and the app icons.
+
+---
+
+<div align="center">
+
+Made by **[Ahmad Ibrahim](https://ahmad-ibrahim-portfolio-eta.vercel.app/)**
+
+</div>

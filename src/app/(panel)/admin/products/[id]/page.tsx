@@ -1,0 +1,23 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { asc, eq } from "drizzle-orm";
+import { deleteProduct } from "@/app/actions/admin";
+import { Window } from "@/components/art";
+import { ActionForm } from "@/components/client";
+import { ProductForm } from "@/components/product-form";
+import { Bars } from "@/components/ui";
+import { categories, getDb, likes, products, users } from "@/db";
+import { count, desc } from "drizzle-orm";
+import { pageUser } from "@/lib/auth";
+export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
+  await pageUser("admin");
+  const id = Number((await params).id), db = await getDb();
+  const [p] = Number.isSafeInteger(id) && id < 2 ** 31 ? await db.select().from(products).where(eq(products.id, id)) : [];
+  if (!p) notFound();
+  const cats = await db.select().from(categories).orderBy(asc(categories.position));
+  const areas = await db.select({ label: users.city, value: count() }).from(likes).innerJoin(users, eq(users.id, likes.userId)).where(eq(likes.productId, id)).groupBy(users.city).orderBy(desc(count())).limit(10);
+  return <div className="stack-lg"><div className="stack"><Link className="small" href="/admin/products">All products</Link><h1>{p.name}</h1></div>
+    <div className="cols"><ProductForm p={p} cats={cats} /><aside className="stack"><div style={{ maxWidth: 220 }}><Window art={p.art} imageId={p.imageId} name={p.name} /></div><Link href={`/p/${p.slug}`}>See it in the shop</Link>
+      <div className="box stack"><h3>Likes by area, all time</h3><Bars unit="like" rows={areas} /></div>
+      <ActionForm action={deleteProduct} submit="Delete product" kind="btn line sm" confirm={`Delete ${p.name}? Its likes and history are deleted too. This cannot be undone. To keep them, hide it instead.`}><input type="hidden" name="id" value={p.id} /></ActionForm></aside></div></div>;
+}

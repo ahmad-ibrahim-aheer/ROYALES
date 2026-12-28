@@ -1,0 +1,46 @@
+import { expect, test } from "@playwright/test";
+import { totpCode } from "../../src/lib/crypto";
+import { customer, env, login, team } from "./help";
+test("staff only reach the blog panel, and posts cannot run code", async ({ browser, page }) => {
+  const staff = await team(browser, "STAFF");
+  for (const u of ["/admin", "/admin/orders", "/admin/customers", "/admin/settings"]) { await staff.goto(u); await expect(staff).toHaveURL(/\/staff$/); }
+  await staff.goto("/staff/posts/new"); await staff.getByLabel("Title").fill("Test Post"); await staff.getByLabel("Post", { exact: true }).fill("## Hi\n\n<script>window.hacked=1</script><img src=x onerror=\"window.hacked=1\">\n\n[bad](javascript:window.hacked=1) **bold**");
+  await staff.getByRole("button", { name: "Save draft" }).click(); await expect(staff.getByText("Draft saved.")).toBeVisible();
+  expect((await page.goto("/blog/test-post"))!.status()).toBe(404);
+  await staff.getByRole("button", { name: "Publish", exact: true }).click(); await expect(staff.getByText("Published on the blog.")).toBeVisible();
+  await page.goto("/blog/test-post"); await expect(page.locator("strong", { hasText: "bold" })).toBeVisible();
+  expect(await page.evaluate(() => (window as never as { hacked?: number }).hacked)).toBeUndefined(); expect(await page.locator("a[href^=javascript]").count()).toBe(0);
+  staff.on("dialog", (d) => d.accept()); await staff.getByRole("button", { name: "Delete post" }).click(); await staff.waitForURL("**/staff"); expect((await page.goto("/blog/test-post"))!.status()).toBe(404);
+});
+test("customers cannot open panels or replay an admin action", async ({ browser }) => {
+  const me = await customer(browser, "Curious Person"), admin = await team(browser);
+  for (const u of ["/admin", "/staff", "/admin/orders"]) { await me.goto(u); await expect(me).toHaveURL(/staff\/login$/); }
+  await admin.goto("/admin/categories"); const add = admin.locator("section").first(); await add.getByLabel("Name").fill("Replay One");
+  const waiting = admin.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"]); await add.getByRole("button").click(); const req = await waiting; await expect(admin.getByText("Category added.")).toBeVisible();
+  const h = req.headers(), send = (origin: string) => me.request.post("/admin/categories", { headers: { "next-action": h["next-action"], "content-type": h["content-type"], accept: h.accept, origin }, data: req.postDataBuffer()!.toString().replace("Replay One", "Replay Two") });
+  const r = await send("http://localhost:3100"); expect(await r.text()).toContain("do not have access");
+  const cross = await send("https://evil.example"); expect(cross.status()).toBeGreaterThanOrEqual(400);
+  await admin.reload(); await expect(admin.getByRole("heading", { name: "Replay Two" })).toHaveCount(0);
+});
+test("logins are separate, limited, and never redirect to other sites", async ({ browser, page }) => {
+  await page.goto("/login?next=https://evil.example"); await login(page, env.SEED_ADMIN_EMAIL, env.SEED_ADMIN_PASSWORD); await expect(page.getByText("email or password is not right")).toBeVisible();
+  await page.goto("/staff/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await expect(page.getByText("email or password is not right")).toBeVisible();
+  await page.goto("/login?next=//evil.example"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await expect(page).toHaveURL("http://localhost:3100/account");
+  const cookie = (await page.context().cookies()).find((c) => c.name === "__Host-royale")!; expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
+  const other = await (await browser.newContext()).newPage(); await other.goto("/login");
+  for (let i = 0; i < 9; i++) { await login(other, "nobody@example.com", "wrong-password"); await expect(other.getByRole("alert").filter({ hasText: i < 8 ? "not right" : "Too many tries" })).toBeVisible(); await other.waitForTimeout(150); }
+});
+test("reset link, blocking and two-step login", async ({ browser, page }) => {
+  const admin = await team(browser); admin.on("dialog", (d) => d.accept());
+  await admin.goto("/admin/staff"); await admin.getByLabel("Name").fill("Second Writer"); await admin.getByLabel("Email").fill("second@royale.test"); await admin.getByLabel("First password").fill("first-pass-123"); await admin.getByRole("button", { name: "Add to team" }).click(); await expect(admin.getByText("can now log in")).toBeVisible();
+  const row = admin.getByRole("listitem").filter({ hasText: "Second Writer" }); await row.getByRole("button", { name: "Make password reset link" }).click();
+  const link = await row.locator(".msg strong").innerText();
+  await page.goto(link); await page.getByLabel("New password").fill("second-pass-123"); await page.getByRole("button", { name: "Save password" }).click(); await page.waitForURL("**/staff/login?reset=1");
+  const again = await (await browser.newContext()).newPage(); await again.goto(link); await again.getByLabel("New password").fill("third-pass-1234"); await again.getByRole("button", { name: "Save password" }).click(); await expect(again.getByText("already used")).toBeVisible();
+  await login(page, "second@royale.test", "second-pass-123"); await page.waitForURL("**/staff");
+  await page.goto("/staff/security"); const secret = await page.locator('input[name="secret"]').inputValue(); const box = page.locator(".box", { hasText: "Two-step login" });
+  await box.getByLabel("Code from the app").fill(totpCode(secret, Math.floor(Date.now() / 30000) - 1)); await box.getByLabel("Current password").fill("second-pass-123"); await box.getByRole("button", { name: "Turn on" }).click(); await expect(page.getByText("You need a code from your app")).toBeVisible();
+  await again.goto("/staff/login"); await login(again, "second@royale.test", "second-pass-123"); await expect(again.getByLabel("Code from your authenticator app")).toBeVisible();
+  await again.getByLabel("Code from your authenticator app").fill(totpCode(secret, Math.floor(Date.now() / 30000))); await again.getByRole("button", { name: "Log in" }).click(); await again.waitForURL("**/staff");
+  await row.getByRole("button", { name: "Block", exact: true }).click(); await expect(row.getByText("Blocked", { exact: true })).toBeVisible(); await again.goto("/staff"); await expect(again).toHaveURL(/staff\/login/);
+});

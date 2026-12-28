@@ -1,0 +1,44 @@
+import { cookies } from "next/headers";
+import Link from "next/link";
+import { LiveRefresh, NavLinks, ThemeSwitch } from "@/components/client";
+import { Icon } from "@/components/icons";
+import { Intro } from "@/components/intro";
+import { Liquid } from "@/components/liquid";
+import { Logo } from "@/components/logo";
+import { PageFade } from "@/components/motion";
+import { canUse, getUser, homeFor } from "@/lib/auth";
+import { cartCount } from "@/lib/mine";
+import { getSettings } from "@/lib/settings";
+
+const foot = [{ href: "/shop", label: "Shop", icon: "shirt" }, { href: "/sale", label: "Sale", icon: "sale" }, { href: "/blog", label: "Blog", icon: "pen" }, { href: "/account/orders", label: "Your orders", icon: "box" }] as const;
+export default async function ShopLayout({ children }: { children: React.ReactNode }) {
+  const [user, s, jar] = await Promise.all([getUser(), getSettings(), cookies()]);
+  const inCart = user ? await cartCount(user.id) : 0;
+  const theme = jar.get("theme")?.value ?? "system", mine = user ? homeFor(user.role) : "/login";
+  return <div style={{ display: "contents" }}>
+    {!jar.has("intro") && <Intro />}
+    <a className="skip" href="#main">Skip to content</a>
+    {s.announcement && <p className="announce">{s.announcement}</p>}
+    <header className="top"><div className="bar lens">
+      <Link href="/" aria-label="Royale home"><Logo height={17} /></Link>
+      <Liquid className="nav" label="Main"><NavLinks links={[{ href: "/shop", label: "Shop" }, { href: "/sale", label: "Sale" }, { href: "/blog", label: "Blog" }]} /></Liquid>
+      <form className="search" action="/shop" role="search"><input type="search" name="q" placeholder="Search" aria-label="Search items" maxLength={80} /></form>
+      <div className="tools">
+        <ThemeSwitch value={theme} />
+        <Link className="icon" href="/account/likes" aria-label="Your likes"><Icon name="heart" /></Link>
+        <Link className="icon" href="/cart" aria-label={`Cart, ${inCart} items`}><Icon name="cart" />{inCart > 0 && <span className="count" key={inCart}>{inCart}</span>}</Link>
+        {user ? <Link className="icon" href={mine} aria-label={canUse(user.role, "staff") ? "Your panel" : "Your account"}><Icon name="person" /></Link> : <Link className="btn sm keep" href="/login">Log in</Link>}
+      </div>
+    </div></header>
+    <main id="main"><PageFade>{children}</PageFade></main>
+    <footer className="foot"><div className="wrap">
+      <div className="stack" style={{ gap: ".75rem" }}><Logo height={18} /><p className="small muted">{[s.contactPhone, s.contactEmail].filter(Boolean).join(", ") || "Delivery all over Pakistan"}</p></div>
+      <nav aria-label="Footer">{foot.map((l) => <Link key={l.href} href={l.href}><span className="glass"><Icon name={l.icon} size={22} /></span>{l.label}</Link>)}
+        {s.instagram && <a href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noopener noreferrer"><span className="glass"><Icon name="instagram" size={22} /></span>Instagram</a>}</nav>
+      <a className="owner glass" href="https://ahmad-ibrahim-portfolio-eta.vercel.app/" target="_blank" rel="noopener noreferrer"><Icon name="work" size={22} /><span><strong>Ahmad Ibrahim</strong><br /><span className="small muted">Owner, see portfolio</span></span><Icon name="go" size={18} /></a>
+      <ThemeSwitch value={theme} />
+    </div></footer>
+    <Liquid className="dock lens" label="Phone menu"><NavLinks exact="/" links={[{ href: "/", label: "Home", icon: "home" }, { href: "/shop", label: "Shop", icon: "shirt" }, { href: "/account/likes", label: "Likes", icon: "heart" }, { href: "/cart", label: "Cart", icon: "cart", count: inCart }, { href: mine, label: user ? "Account" : "Log in", icon: "person" }]} /></Liquid>
+    <LiveRefresh />
+  </div>;
+}
