@@ -9,10 +9,11 @@ import { moveOrder } from "@/lib/checkout";
 import { hashPassword, sha256, token } from "@/lib/crypto";
 import { UserError } from "@/lib/errors";
 import { f, parse, safe } from "@/lib/form";
-import { rs, sizeList, slugify, statusLabel } from "@/lib/format";
+import { colourList, rs, sizeList, slugify, statusLabel } from "@/lib/format";
 import { saveImage } from "@/lib/images";
 import { saveSettings } from "@/lib/settings";
 
+const list = (label: string, total: number, each: number) => f.optional(label, total).transform((s) => sizeList(s).join(",")).refine((s) => sizeList(s).every((x) => x.length <= each), `Each of the ${label.toLowerCase()} can have at most ${each} characters.`);
 const idOf = (fd: FormData) => (fd.get("id") ? f.id.parse(fd.get("id")) : undefined);
 
 export const saveProduct = safe(async (fd) => {
@@ -20,8 +21,9 @@ export const saveProduct = safe(async (fd) => {
   const id = idOf(fd);
   const v = parse(z.object({
     name: f.text("Name", 100), description: f.optional("Description", 3000), price: f.int("Price", 1, 10_000_000),
-    stock: f.int("Stock", 0, 1_000_000), sizes: f.optional("Sizes", 200).transform((s) => sizeList(s).join(",")).refine((s) => sizeList(s).every((x) => x.length <= 20), "Each size can have at most 20 characters."), categoryId: z.coerce.number("Choose a category.").int().positive("Choose a category."), featured: f.check, hidden: f.check,
-  }), fd);
+    stock: f.int("Stock", 0, 1_000_000), sizes: list("Sizes", 200, 20), materials: list("Materials", 400, 40), stitch: f.check,
+    colours: list("Colours", 1000, 38).refine((s) => sizeList(s).every((x) => /^[^#]*[^#\s] #[0-9a-f]{6}$/i.test(x)), "Give every colour a name.").refine((s) => new Set(colourList(s).map((c) => c.name)).size === colourList(s).length, "Two colours have the same name."), categoryId: z.coerce.number("Choose a category.").int().positive("Choose a category."), featured: f.check, hidden: f.check,
+  }).refine((x) => !x.stitch || x.sizes, "Add the sizes that a tailor can stitch."), fd);
   const imageId = await saveImage(fd.get("image"));
   const values = { ...v, ...(imageId ? { imageId, art: null } : {}) };
   const db = await getDb();
@@ -147,7 +149,7 @@ export const saveShopSettings = safe(async (fd) => {
   const me = await actionUser("admin");
   const phone = z.union([z.literal(""), f.phone], "Enter a mobile number like 0300 1234567.");
   const v = parse(z.object({
-    announcement: f.optional("Announcement", 140), shipping: money("Delivery fee"), freeShippingOver: money("Free delivery amount"),
+    announcement: f.optional("Announcement", 140), shipping: money("Delivery fee"), freeShippingOver: money("Free delivery amount"), stitching: money("Tailoring price"), tailors: list("Tailors", 600, 60),
     instagram: f.optional("Instagram", 60).transform((s) => s.replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/^@/, "").replace(/[/?].*$/, "")).pipe(z.string().regex(/^[\w.]*$/, "Enter only the Instagram name, like the_royales.4.")), contactPhone: phone, contactEmail: z.union([z.literal(""), f.email], "Enter a valid email address."),
     jazzcashNumber: phone, jazzcashTitle: f.optional("Account name", 80),
   }), fd);

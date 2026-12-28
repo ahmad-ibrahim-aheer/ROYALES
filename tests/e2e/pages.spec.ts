@@ -11,7 +11,7 @@ async function visit(page: Page, urls: string[]) {
   expect(bad).toEqual([]);
 }
 test("shop and account pages work on phone and desktop", async ({ page }) => {
-  await visit(page, ["/", "/shop", "/shop?q=kurta", "/shop?category=suits&sort=low", "/sale", "/p/midnight-suit", "/p/grey-hoodie-set", "/blog", "/blog/how-to-measure-for-a-suit", "/login", "/signup", "/staff/login", "/reset/x"]);
+  await visit(page, ["/", "/shop", "/shop?q=silk", "/shop?category=festive-cloth&sort=low", "/sale", "/p/festive-shine", "/p/everyday-plain", "/blog", "/blog/how-to-choose-your-size", "/login", "/signup", "/staff/login", "/reset/x"]);
   await page.goto("/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await page.waitForURL("**/account");
   await visit(page, ["/account", "/account/orders", "/account/likes", "/account/history", "/account/shares", "/account/profile", "/cart"]);
 });
@@ -35,18 +35,47 @@ test("security headers are set and no stylesheet uses a gradient", async ({ requ
 });
 test("the pill in a bar can be slid to another item", async ({ page }) => {
   await page.goto("/shop"); const bar = page.locator(".liq.filters").first(); await expect(bar).toHaveAttribute("data-pill", "");
-  const a = (await bar.getByRole("link", { name: "All" }).boundingBox())!, b = (await bar.getByRole("link", { name: "Eastern wear" }).boundingBox())!;
+  const a = (await bar.getByRole("link", { name: "All" }).boundingBox())!, b = (await bar.getByRole("link", { name: "Winter cloth" }).boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 }); await expect(bar).toHaveAttribute("data-held", ""); await page.mouse.up();
-  await expect(page).toHaveURL(/category=eastern-wear/); await expect(page.getByRole("heading", { name: "Eastern wear" })).toBeVisible();
+  await expect(page).toHaveURL(/category=winter-cloth/); await expect(page.getByRole("heading", { name: "Winter cloth" })).toBeVisible();
 });
 test("the login page keeps the masjid as it was last seen", async ({ page }) => {
   await page.goto("/"); await expect(page.locator(".masjid[data-ready]")).toHaveCount(1); await page.evaluate(() => scrollTo(0, innerHeight * 1.95)); await expect(page.locator(".hero[data-time=night]")).toHaveCount(1);
   await page.getByRole("link", { name: "Log in" }).first().click(); await page.waitForURL("**/login"); await expect(page.locator(".gate-bg img")).toHaveAttribute("src", /^data:image\/jpeg/);
 });
 test("a box opens the item on the whole screen, and the masjid is there for everyone", async ({ page }) => {
-  await page.goto("/"); await expect(page.locator(".masjid")).toHaveCount(1); await expect(page.getByRole("link", { name: "Suits" })).toBeVisible();
-  await page.getByRole("link", { name: "Midnight Suit" }).click(); await expect(page.getByRole("heading", { name: "Midnight Suit" })).toBeVisible();
+  await page.goto("/"); await expect(page.locator(".masjid")).toHaveCount(1); await expect(page.getByRole("link", { name: "Festive cloth" })).toBeVisible();
+  await page.getByRole("link", { name: "Festive Shine" }).click(); await expect(page.getByRole("heading", { name: "Festive Shine" })).toBeVisible();
   const cloth = (await page.locator(".silk").boundingBox())!, view = page.viewportSize()!; expect([cloth.width, cloth.height]).toEqual([view.width, view.height]);
   await page.goto("/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await page.waitForURL("**/account");
   await page.goto("/"); await expect(page.locator(".masjid")).toHaveCount(1); await expect(page.getByRole("heading", { name: /^Welcome back/ })).toBeVisible();
+});
+test("the cloth moves when it is grabbed, not when the mouse passes, and takes on the colour", async ({ browser }) => {
+  const c = await browser.newContext({ reducedMotion: "no-preference", viewport: { width: 1280, height: 800 } }); await c.addCookies([{ name: "intro", value: "1", url: "http://localhost:3100" }]); // without the opening animation
+  const p = await c.newPage(); await p.goto("/p/festive-shine"); await expect(p.locator(".silk[data-ready]")).toHaveCount(1);
+  const look = () => p.screenshot({ clip: { x: 60, y: 200, width: 500, height: 400 } }), same = async (a: Buffer) => a.equals(await look()); await p.waitForTimeout(2500);
+  const still = await look(); await p.mouse.move(100, 300); await p.mouse.move(500, 500, { steps: 15 }); await p.waitForTimeout(400); expect(await same(still)).toBe(true);
+  await p.mouse.down(); await p.mouse.move(250, 350, { steps: 15 }); expect(await same(still)).toBe(false); await p.mouse.up();
+  await p.getByLabel("Maroon").check(); await expect(p.locator(".silk")).toHaveCSS("background-color", "rgb(110, 31, 42)");
+});
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+  /** Slides a finger over the screen like a hand does, with real touch events. */
+  const finger = async (page: Page, x1: number, y: number, x2: number, rest = 0) => {
+    const c = await page.context().newCDPSession(page), send = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) => c.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }] });
+    await send("touchStart", x1); for (let i = 1; i <= 14; i++) { await send("touchMove", x1 + ((x2 - x1) * i) / 14); await page.waitForTimeout(16); } await page.waitForTimeout(rest); await send("touchEnd");
+  };
+  test("the pills over the shop can be slid with a finger, also when they are wider than the screen", async ({ page }) => {
+    const middle = async (name: string) => { const b = (await page.locator(".rail").getByRole("link", { name, exact: true }).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    await page.goto("/shop"); await expect(page.locator(".rail .liq[data-pill]")).toHaveCount(2);
+    let a = await middle("All"), b = await middle("Winter cloth"); await finger(page, a.x, a.y, b.x); await expect(page).toHaveURL(/category=winter-cloth/);
+    a = await middle("Most liked"); b = await middle("Highest price"); await finger(page, a.x, a.y, b.x); await expect(page).toHaveURL(/sort=high/);
+    await page.setViewportSize({ width: 280, height: 700 }); await page.goto("/shop"); const sort = page.locator(".rail .liq").nth(1); await expect(sort).toHaveAttribute("data-over", "");
+    a = await middle("Most liked"); await finger(page, a.x, a.y, 268, 1500); await expect(page).toHaveURL(/sort=high/); await expect.poll(() => sort.evaluate((e) => e.scrollLeft)).toBeGreaterThan(20);
+  });
+  test("the theme buttons stay in place when the address bar comes back", async ({ page }) => {
+    await page.goto("/shop"); const dark = page.locator(".foot .theme").getByText("Dark"), over = async () => { const d = (await page.locator(".dock").boundingBox())!, t = (await dark.boundingBox())!; return d.y - t.y - t.height; };
+    await expect.poll(async () => { await page.evaluate(() => scrollTo(0, 1e6)); return over(); }).toBeGreaterThan(0); await page.waitForTimeout(300); const before = await over(); await page.locator(".foot .theme").getByRole("radio", { name: "Dark" }).tap(); await page.setViewportSize({ width: 390, height: 724 });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark"); await expect.poll(over).toBeCloseTo(before, 0);
+  });
 });

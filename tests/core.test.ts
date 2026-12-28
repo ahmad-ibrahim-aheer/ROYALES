@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cartItems, categories, getDb, orders, payments, products, sales, users, type DB } from "@/db";
+import { cartItems, categories, getDb, orderItems, orders, payments, products, sales, users, type DB } from "@/db";
 import { getProduct, listProducts } from "@/lib/catalog";
+import { choiceProblem } from "@/lib/choice";
 import { moveOrder, placeOrder } from "@/lib/checkout";
 import { checkTotp, decrypt, encrypt, hashPassword, totpCode, verifyPassword } from "@/lib/crypto";
 import { finishPayment, sign, signatureOk, startPayment } from "@/lib/jazzcash";
@@ -67,6 +68,30 @@ describe("checkout", () => {
     await moveOrder(db, o.id, "cancelled"); expect(await stock(a)).toBe(5);
     await expect(moveOrder(db, o.id, "cancelled")).rejects.toThrow(); await expect(moveOrder(db, o.id, "confirmed")).rejects.toThrow();
     expect(await stock(a)).toBe(5);
+  });
+});
+
+describe("cloth and stitching", () => {
+  const cloth = { colour: "Navy", material: "Cotton" }, tailored = { ...settings, stitching: "2500", tailors: "Aslam,Rafiq" };
+  const buy = (expectedTotal: number, s = tailored) => placeOrder(db, { userId, method: "cod", delivery, expectedTotal, settings: s });
+  const pick = (x: object) => db.insert(cartItems).values({ userId, productId: a, qty: 1, ...cloth, ...x });
+  beforeEach(async () => { await db.update(products).set({ colours: "Navy #22304f,Gold #c8952e", materials: "Cotton,Lawn", sizes: "S,M", stitch: true }).where(eq(products.id, a)); });
+  it("charges the fixed price for every stitched piece, and sales only lower the cloth", async () => {
+    await sale({ percent: 10 }); await pick({ size: "M", tailor: "Aslam", qty: 2 }); await pick({});
+    expect(await buy(7700)).toMatchObject({ subtotal: 7700, shipping: 0 }); // 3 × 900 + 2 × 2500
+    expect(await db.select().from(orderItems).orderBy(orderItems.id)).toMatchObject([{ ...cloth, size: "M", tailor: "Aslam", unitPrice: 900, stitching: 2500, qty: 2 }, { ...cloth, size: "", tailor: "", unitPrice: 900, stitching: 0, qty: 1 }]);
+    expect(await stock(a)).toBe(2);
+  });
+  it("refuses a choice that is not offered", async () => {
+    const item = { colours: "Navy #22304f", materials: "Cotton", sizes: "S,M", stitch: true }, ok = { ...cloth, size: "", tailor: "" };
+    expect(choiceProblem(item, ok, tailored)).toBeUndefined(); expect(choiceProblem(item, { ...ok, size: "M", tailor: "Aslam" }, tailored)).toBeUndefined();
+    for (const [x, what] of [[{ colour: "Pink" }, "colour"], [{ material: "" }, "material"], [{ tailor: "Me", size: "M" }, "tailor"], [{ tailor: "Aslam" }, "size"], [{ size: "M" }, "size"]] as const) expect(choiceProblem(item, { ...ok, ...x }, tailored)).toContain(what);
+    expect(choiceProblem({ ...item, stitch: false }, { ...ok, size: "M", tailor: "Aslam" }, tailored)).toContain("tailor");
+  });
+  it("stops the order when the tailoring price or the tailor changed", async () => {
+    await pick({ size: "M", tailor: "Aslam" });
+    await expect(buy(3750, { ...tailored, stitching: "3000" })).rejects.toThrow("price changed"); await expect(buy(3750, { ...tailored, tailors: "Rafiq" })).rejects.toThrow("the way you chose it");
+    expect(await stock(a)).toBe(5); expect((await buy(3750)).total).toBe(3750);
   });
 });
 

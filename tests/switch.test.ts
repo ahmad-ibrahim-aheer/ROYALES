@@ -21,7 +21,7 @@ it("switching the demo shop keeps what people added or changed", async () => {
   expect(list.remove).toMatchObject({ items: ["Sehan Floor Lamp", "Dhaba Tea Kettle"], categories: ["Kitchen"], demoCustomers: 1, demoOrders: 1 }); expect(list.alsoGoesWithTheItems.fromRealAccounts).toBe(1);
 
   await switchShop(db, true, backup); expect(saved!.items).toHaveLength(2);
-  expect((await db.select().from(products)).map((p) => p.slug).sort()).toEqual(["chai-cup-pair", "grey-hoodie-set", "ivory-kurta-shalwar", "midnight-suit", "my-own-lamp"]);
+  expect((await db.select().from(products)).map((p) => p.slug).sort()).toEqual(["chai-cup-pair", "everyday-plain", "festive-shine", "my-own-lamp", "winter-warm"]);
   expect((await db.select().from(orders)).map((o) => o.publicId)).toEqual(["RY-REAL1"]); expect((await db.select().from(orderItems))[0]).toMatchObject({ name: "Sehan Floor Lamp", productId: null });
   expect(await db.$count(users)).toBe(2); expect(await db.$count(posts, eq(posts.slug, "mine"))).toBe(1);
   expect((await switchShop(db, true, backup)).remove).toMatchObject({ items: [], demoCustomers: 0 }); expect(await db.$count(products)).toBe(5); // a second run does nothing

@@ -120,12 +120,20 @@ export function LiveRefresh() {
 }
 
 const themes = [["system", "Auto", "auto"], ["light", "Light", "sun"], ["dark", "Dark", "moon"]] as const;
+/** A phone can bring its address bar back when the colours change. The page gets shorter and the bottom menu would cover the switch, so the page moves along. */
+function keepInPlace(el: Element) {
+  const gap = () => innerHeight - el.getBoundingClientRect().top, was = gap(), end = performance.now() + 1500; let stop = false;
+  addEventListener("touchmove", () => { stop = true; }, { once: true, passive: true });
+  const stay = () => { if (stop) return; const moved = was - gap(); if (Math.abs(moved) > 1) scrollBy(0, moved); if (performance.now() < end) requestAnimationFrame(stay); };
+  requestAnimationFrame(stay);
+}
 /** Glass switch for the theme. The new colours open as a circle from the place you touched. */
 export function ThemeSwitch({ value }: { value: string }) {
   const box = useRef<HTMLFieldSetElement>(null), name = useId();
   const use = (v: string, from?: Element) => {
     document.cookie = `theme=${v}; path=/; max-age=31536000; samesite=lax`;
     const root = document.documentElement, paint = () => { if (v === "system") delete root.dataset.theme; else root.dataset.theme = v; };
+    if (from?.closest(".foot")) keepInPlace(from);
     if (!from || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return paint();
     const r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     root.dataset.reveal = "";

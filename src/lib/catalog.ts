@@ -11,7 +11,7 @@ export const likeCount = sql<number>`(select count(*) from likes l where l.produ
 
 export const productFields = {
   id: products.id, slug: products.slug, name: products.name, description: products.description,
-  price: products.price, stock: products.stock, sizes: products.sizes, categoryId: products.categoryId, imageId: products.imageId, art: products.art, cloth: categories.cloth,
+  price: products.price, stock: products.stock, sizes: products.sizes, colours: products.colours, materials: products.materials, stitch: products.stitch, categoryId: products.categoryId, imageId: products.imageId, art: products.art, cloth: categories.cloth,
   featured: products.featured, hidden: products.hidden, createdAt: products.createdAt,
   category: categories.name, categorySlug: categories.slug, categoryHidden: categories.hidden,
   off: percentOff, final: finalPrice, likes: likeCount,
@@ -49,7 +49,7 @@ export async function listCategories() {
 /** Categories for the home page, each with the picture of one of its items. */
 export async function listShelves() {
   const db = await getDb();
-  const [cats, covers] = await Promise.all([listCategories(), db.selectDistinctOn([products.categoryId], { id: products.categoryId, art: products.art, imageId: products.imageId, n: sql<number>`(select count(*) from products x where x.category_id = "products"."category_id" and not x.hidden)`.mapWith(Number) })
+  const [cats, covers] = await Promise.all([listCategories(), db.selectDistinctOn([products.categoryId], { id: products.categoryId, art: products.art, imageId: products.imageId, colours: products.colours, n: sql<number>`(select count(*) from products x where x.category_id = "products"."category_id" and not x.hidden)`.mapWith(Number) })
     .from(products).where(eq(products.hidden, false)).orderBy(products.categoryId, sql`${products.imageId} is null and ${products.art} is null`, desc(products.featured), desc(products.createdAt))]);
-  return cats.flatMap((c) => { const cover = covers.find((x) => x.id === c.id); return cover ? [{ ...c, art: cover.art, imageId: cover.imageId, n: cover.n }] : []; });
+  return cats.flatMap((c) => { const cover = covers.find((x) => x.id === c.id); return cover ? [{ ...c, art: cover.art, imageId: cover.imageId, colours: cover.colours, n: cover.n }] : []; });
 }

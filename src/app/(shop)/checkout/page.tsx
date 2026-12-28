@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { checkOut } from "@/app/actions/shop";
 import { ActionForm } from "@/components/client";
+import { SumLine } from "@/components/orders";
 import { CityField, Field } from "@/components/ui";
 import { pageUser } from "@/lib/auth";
+import { choiceText } from "@/lib/choice";
 import { rs } from "@/lib/format";
 import { gatewayConfig } from "@/lib/jazzcash";
 import { getCart } from "@/lib/mine";
@@ -28,6 +30,6 @@ export default async function Checkout() {
       <h2>Payment</h2>
       <div className="stack" role="radiogroup" aria-label="Payment" style={{ gap: ".6rem" }}>{ways.map((w, i) => <label className="pay" key={w.id}><input type="radio" name="method" value={w.id} defaultChecked={i === 0} /><span><strong>{w.name}</strong><br /><span className="muted small">{w.text}</span></span></label>)}</div>
     </ActionForm>
-    <aside className="box sum nums">{cart.items.map((i) => <div key={`${i.id}-${i.size}`}><span>{i.qty} × {i.name}{i.size && `, ${i.size}`}</span><span>{rs(i.final * i.qty)}</span></div>)}<div><span>Delivery</span><span>{ship ? rs(ship) : "Free"}</span></div><div className="total"><span>Total</span><span>{rs(total)}</span></div></aside>
+    <aside className="box sum nums">{cart.items.map((i) => <SumLine key={i.line} name={i.name} qty={i.qty} price={i.final} stitching={i.stitching} choice={choiceText(i)} />)}<div><span>Delivery</span><span>{ship ? rs(ship) : "Free"}</span></div><div className="total"><span>Total</span><span>{rs(total)}</span></div></aside>
   </div></div>;
 }

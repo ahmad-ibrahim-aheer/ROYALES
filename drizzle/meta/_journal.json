@@ -36,6 +36,13 @@
       "when": 1798414388208,
       "tag": "0004_no_man",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798416729000,
+      "tag": "0005_choices",
+      "breakpoints": true
     }
   ]
 }

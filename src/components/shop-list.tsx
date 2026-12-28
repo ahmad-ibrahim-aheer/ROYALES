@@ -24,9 +24,9 @@ export async function ShopList({ query, sale }: { query: Q; sale?: boolean }) {
   return <div className="wrap page stack-lg" style={{ gap: "1.5rem" }}>
     <div className="stack" style={{ gap: ".4rem" }}><h1>{q ? `Results for “${q}”` : current ? current.name : sale ? "On sale now" : "All items"}</h1>{current?.description && <p className="muted">{current.description}</p>}</div>
     <div className="row between">
-      <Liquid className="filters" label="Categories"><Link href={url({ category: undefined })} aria-current={!category ? "true" : undefined}>All</Link>
-        {cats.map((c) => <Link key={c.id} href={url({ category: c.slug })} aria-current={c.slug === category ? "true" : undefined}>{c.name}</Link>)}</Liquid>
-      <Liquid className="filters small" label="Sort">{sorts.map(([s, label]) => <Link key={s} href={url({ sort: s })} aria-current={s === sort ? "true" : undefined}>{label}</Link>)}</Liquid>
+      <div className="rail lens"><Liquid className="filters" label="Categories"><Link href={url({ category: undefined })} aria-current={!category ? "true" : undefined}>All</Link>
+        {cats.map((c) => <Link key={c.id} href={url({ category: c.slug })} aria-current={c.slug === category ? "true" : undefined}>{c.name}</Link>)}</Liquid></div>
+      <div className="rail lens"><Liquid className="filters small" label="Sort">{sorts.map(([s, label]) => <Link key={s} href={url({ sort: s })} aria-current={s === sort ? "true" : undefined}>{label}</Link>)}</Liquid></div>
     </div>
     {items.length ? <ProductGrid items={items} liked={liked} /> : <Empty text={q ? "No items match your search. Try a shorter word." : sale ? "Nothing is on sale right now." : "No items here yet."} href="/shop" action="See all items" />}
     {(page > 1 || found.length > PAGE) && <nav className="row" aria-label="Pages">{page > 1 && <Link className="btn line" href={url({ page: String(page - 1) })}>Previous page</Link>}{found.length > PAGE && <Link className="btn line" href={url({ page: String(page + 1) })}>Next page</Link>}</nav>}

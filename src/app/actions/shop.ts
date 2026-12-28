@@ -6,11 +6,11 @@ import { z } from "zod";
 import { cartItems, getDb, likes, orders, shares, users, views } from "@/db";
 import { actionUser, getUser } from "@/lib/auth";
 import { listProducts } from "@/lib/catalog";
+import { choiceProblem } from "@/lib/choice";
 import { siteUrl } from "@/lib/changed";
 import { moveOrder, placeOrder } from "@/lib/checkout";
 import { UserError } from "@/lib/errors";
 import { f, parse, safe } from "@/lib/form";
-import { sizeList } from "@/lib/format";
 import { gatewayConfig, startPayment } from "@/lib/jazzcash";
 import { allow } from "@/lib/rate";
 import { getSettings } from "@/lib/settings";
@@ -37,31 +37,35 @@ export async function toggleLike(productId: number): Promise<{ liked: boolean } 
 }
 
 export const addToCart = safe(async (fd) => {
-  const v = parse(z.object({ productId: f.id, size: f.optional("Size", 20), qty: f.int("Quantity", 1, 20), next: z.string().default("/shop") }), fd);
+  const v = parse(z.object({ productId: f.id, size: f.optional("Size", 20), colour: f.optional("Colour", 30), material: f.optional("Material", 40), stitched: z.string().optional(), tailor: f.optional("Tailor", 60), qty: f.int("Quantity", 1, 20), next: z.string().default("/shop") }), fd);
   const user = await getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(v.next)}`);
   const p = await visible(v.productId);
   const db = await getDb();
-  const sizes = sizeList(p.sizes);
-  if (sizes.length ? !sizes.includes(v.size) : v.size) throw new UserError("Choose a size.");
+  const { colour, material } = v, sewn = v.stitched === "yes";
+  const choice = { colour, material, size: p.stitch && !sewn ? "" : v.size, tailor: sewn ? v.tailor : "" };
+  const problem = choiceProblem(p, choice, await getSettings()) ?? (sewn && !v.tailor ? "Choose a tailor." : undefined);
+  if (problem) throw new UserError(problem);
   const mine = await db.select().from(cartItems).where(and(eq(cartItems.userId, user.id), eq(cartItems.productId, p.id), eq(cartItems.saved, false)));
-  const have = mine.reduce((n, i) => n + i.qty, 0), same = mine.find((i) => i.size === v.size)?.qty ?? 0;
+  const have = mine.reduce((n, i) => n + i.qty, 0), same = mine.find((i) => i.size === choice.size && i.colour === colour && i.material === material && i.tailor === choice.tailor)?.qty ?? 0;
   if (p.stock < have + v.qty) throw new UserError(p.stock === 0 ? "This item is sold out." : `Only ${p.stock} in stock${have ? `, and ${have} in your cart already` : ""}.`);
   const qty = Math.min(20, same + v.qty);
-  await db.insert(cartItems).values({ userId: user.id, productId: p.id, size: v.size, qty })
-    .onConflictDoUpdate({ target: [cartItems.userId, cartItems.productId, cartItems.size], set: { qty, saved: false } });
+  await db.insert(cartItems).values({ userId: user.id, productId: p.id, ...choice, qty })
+    .onConflictDoUpdate({ target: [cartItems.userId, cartItems.productId, cartItems.size, cartItems.colour, cartItems.material, cartItems.tailor], set: { qty, saved: false } });
   revalidatePath("/", "layout");
   return { ok: "Added to your cart." };
 });
 
 export const updateCart = safe(async (fd) => {
   const user = await actionUser();
-  const v = parse(z.object({ productId: f.id, size: f.optional("Size", 20), do: z.enum(["qty", "save", "back", "remove"]), qty: z.coerce.number().int().min(1).max(20).default(1) }), fd);
+  const v = parse(z.object({ line: f.id, do: z.enum(["qty", "save", "back", "remove"]), qty: z.coerce.number().int().min(1).max(20).default(1) }), fd);
   const db = await getDb();
-  const mine = and(eq(cartItems.userId, user.id), eq(cartItems.productId, v.productId), eq(cartItems.size, v.size));
+  const mine = and(eq(cartItems.userId, user.id), eq(cartItems.id, v.line));
   if (v.do === "remove") await db.delete(cartItems).where(mine);
   else if (v.do === "qty") {
-    const p = await visible(v.productId);
+    const [line] = await db.select().from(cartItems).where(mine);
+    if (!line) throw new UserError("This item is not in your cart any more.");
+    const p = await visible(line.productId);
     if (v.qty > p.stock) throw new UserError(`Only ${p.stock} of ${p.name} in stock.`);
     await db.update(cartItems).set({ qty: v.qty }).where(mine);
   } else await db.update(cartItems).set({ saved: v.do === "save" }).where(mine);

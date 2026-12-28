@@ -2,8 +2,8 @@ import { randomInt } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { cartItems, categories, orderItems, orders, products, type DB } from "@/db";
 import { finalPrice, isVisible } from "./catalog";
+import { choiceProblem, tailoring } from "./choice";
 import { UserError } from "./errors";
-import { sizeList } from "./format";
 import { shippingFor, type Settings } from "./settings";
 
 export type Delivery = { name: string; phone: string; city: string; address: string; note: string };
@@ -22,21 +22,21 @@ export async function placeOrder(db: DB, o: { userId: string; method: Method; de
     const lines = await tx.delete(cartItems).where(and(eq(cartItems.userId, o.userId), eq(cartItems.saved, false))).returning();
     if (!lines.length) throw new UserError("Your cart is empty.");
     lines.sort((a, b) => a.productId - b.productId);
-    const items = await tx.select({ id: products.id, name: products.name, price: finalPrice, sizes: products.sizes })
+    const items = await tx.select({ id: products.id, name: products.name, price: finalPrice, sizes: products.sizes, colours: products.colours, materials: products.materials, stitch: products.stitch })
       .from(products).innerJoin(categories, eq(categories.id, products.categoryId))
       .where(and(inArray(products.id, lines.map((l) => l.productId)), isVisible)).orderBy(asc(products.id));
     let subtotal = 0;
-    const rows: { productId: number; name: string; size: string; unitPrice: number; qty: number }[] = [];
+    const rows: Omit<typeof orderItems.$inferInsert, "orderId">[] = [];
     for (const line of lines) {
       const item = items.find((i) => i.id === line.productId);
       if (!item) throw new UserError("An item in your cart is no longer sold. Remove it and try again.");
-      const sizes = sizeList(item.sizes);
-      if (sizes.length ? !sizes.includes(line.size) : line.size) throw new UserError(`${item.name} is no longer sold in this size. Remove it and choose another size.`);
+      if (choiceProblem(item, line, o.settings)) throw new UserError(`${item.name} is no longer sold the way you chose it. Remove it and choose again.`);
+      const stitching = tailoring(line, o.settings);
       const taken = await tx.update(products).set({ stock: sql`${products.stock} - ${line.qty}` })
         .where(and(eq(products.id, line.productId), sql`${products.stock} >= ${line.qty}`)).returning({ id: products.id });
       if (!taken.length) throw new UserError(`There is not enough stock of ${item.name}. Lower the quantity and try again.`);
-      subtotal += item.price * line.qty;
-      rows.push({ productId: item.id, name: item.name, size: line.size, unitPrice: item.price, qty: line.qty });
+      subtotal += (item.price + stitching) * line.qty;
+      rows.push({ productId: item.id, name: item.name, size: line.size, colour: line.colour, material: line.material, tailor: line.tailor, unitPrice: item.price, stitching, qty: line.qty });
     }
     const shipping = shippingFor(subtotal, o.settings);
     const total = subtotal + shipping;

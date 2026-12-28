@@ -13,7 +13,7 @@ export const Price = ({ p, big }: { p: { price: number; final: number; off: numb
 export const ProductCard = ({ p, liked }: { p: Product; liked: boolean }) => (
   <li className="card">
     <div className="pic">
-      <ViewTransition name={`item-${p.id}`} share="morph" default="none"><Window art={p.art} imageId={p.imageId} name={p.name} /></ViewTransition>
+      <ViewTransition name={`item-${p.id}`} share="morph" default="none"><Window art={p.art} imageId={p.imageId} colours={p.colours} name={p.name} /></ViewTransition>
       {p.stock === 0 ? <span className="tag">Sold out</span> : p.off > 0 && <span className="tag">{p.off}% off</span>}
       <LikeButton id={p.id} liked={liked} count={p.likes} />
     </div>

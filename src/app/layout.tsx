@@ -10,7 +10,7 @@ const font = Host_Grotesk({ subsets: ["latin"], variable: "--font", display: "sw
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--mono", display: "swap" });
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: "Royale, suits, kurtas and casual wear", template: "%s | Royale" },
+  title: { default: "Royale, unstitched cloth and tailoring", template: "%s | Royale" },
   description: "Shop suits, eastern wear and casual clothes at Royale. Delivery all over Pakistan, with cash on delivery or JazzCash.",
 };
 export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#e6e6e3" }, { media: "(prefers-color-scheme: dark)", color: "#070707" }] };

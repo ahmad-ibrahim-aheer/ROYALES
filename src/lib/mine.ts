@@ -4,7 +4,8 @@ import { cache } from "react";
 import { cartItems, categories, getDb, likes, products } from "@/db";
 import { getUser } from "./auth";
 import { isVisible, productFields } from "./catalog";
-import { sizeList } from "./format";
+import { choiceProblem, tailoring } from "./choice";
+import { getSettings } from "./settings";
 
 export const likedIds = cache(async () => {
   const user = await getUser();
@@ -13,13 +14,14 @@ export const likedIds = cache(async () => {
   return new Set(rows.map((r) => r.id));
 });
 export async function getCart(userId: string) {
-  const rows = await (await getDb()).select({ ...productFields, size: cartItems.size, qty: cartItems.qty, saved: cartItems.saved, visible: sql<boolean>`${isVisible}` })
+  const s = await getSettings();
+  const rows = await (await getDb()).select({ ...productFields, line: cartItems.id, size: cartItems.size, colour: cartItems.colour, material: cartItems.material, tailor: cartItems.tailor, qty: cartItems.qty, saved: cartItems.saved, visible: sql<boolean>`${isVisible}` })
     .from(cartItems).innerJoin(products, eq(products.id, cartItems.productId)).innerJoin(categories, eq(categories.id, products.categoryId))
     .where(eq(cartItems.userId, userId)).orderBy(desc(cartItems.createdAt));
-  // Two sizes of one item share the same stock, so they are counted together.
-  const all = rows.map((r) => ({ ...r, wanted: rows.filter((x) => x.id === r.id && !x.saved).reduce((n, x) => n + x.qty, 0), sizeOk: r.sizes ? sizeList(r.sizes).includes(r.size) : !r.size }));
+  // All choices of one item share the same stock, so they are counted together.
+  const all = rows.map((r) => ({ ...r, wanted: rows.filter((x) => x.id === r.id && !x.saved).reduce((n, x) => n + x.qty, 0), stitching: tailoring(r, s), problem: choiceProblem(r, r, s) }));
   const items = all.filter((r) => !r.saved);
-  return { items, saved: all.filter((r) => r.saved), subtotal: items.reduce((n, i) => n + i.final * i.qty, 0), ready: items.length > 0 && items.every((i) => i.visible && i.sizeOk && i.stock >= i.wanted) };
+  return { items, saved: all.filter((r) => r.saved), subtotal: items.reduce((n, i) => n + (i.final + i.stitching) * i.qty, 0), ready: items.length > 0 && items.every((i) => i.visible && !i.problem && i.stock >= i.wanted) };
 }
 export const cartCount = async (userId: string) =>
   (await getDb()).$count(cartItems, and(eq(cartItems.userId, userId), eq(cartItems.saved, false)));

@@ -43,10 +43,10 @@ if (demo && staff && !(await db.$count(t.categories))) {
   await db.insert(t.views).values([at(ayesha, 1, 2.2), at(ayesha, 2, 2), at(ayesha, 1, 0.3), at(bilal, 0, 1.6), at(bilal, 2, 0.8), at(bilal, 0, 0.2), { ...at(bilal, 0, 1.1), userId: null }, { ...at(bilal, 1, 0.5), userId: null }]);
   await db.insert(t.likes).values([at(ayesha, 1, 2.1), at(ayesha, 2, 0.9), at(bilal, 0, 0.2)]);
   await db.insert(t.shares).values({ ...at(bilal, 0, 0.2), code: token(8), channel: "WhatsApp", visits: 2 });
-  for (const [u, i, size, status, d] of [[ayesha, 1, "M", "confirmed", 1.9], [bilal, 2, "L", "pending", 0.4]] as const) {
-    const p = items[i], unitPrice = i === 2 ? Math.round(p.price * 0.85) : p.price, shipping = unitPrice >= 5000 ? 0 : 250;
-    const [o] = await db.insert(t.orders).values({ publicId: `RY-DEMO${token(4).replace(/\W/g, "X").toUpperCase()}`, userId: u.id, status, paymentMethod: "cod", subtotal: unitPrice, shipping, total: unitPrice + shipping, name: u.name, phone: u.phone, city: u.city, address: u.address, createdAt: ago(d) }).returning();
-    await db.insert(t.orderItems).values({ orderId: o.id, productId: p.id, name: p.name, size, unitPrice, qty: 1 });
+  for (const [u, i, choice, stitching, status, d] of [[ayesha, 1, { colour: "Camel", material: "Khaddar", size: "M", tailor: "Master Aslam" }, 2500, "confirmed", 1.9], [bilal, 2, { colour: "Sky blue", material: "Cotton" }, 0, "pending", 0.4]] as const) {
+    const p = items[i], unitPrice = i === 2 ? Math.round(p.price * 0.85) : p.price, subtotal = unitPrice + stitching, shipping = subtotal >= 5000 ? 0 : 250;
+    const [o] = await db.insert(t.orders).values({ publicId: `RY-DEMO${token(4).replace(/\W/g, "X").toUpperCase()}`, userId: u.id, status, paymentMethod: "cod", subtotal, shipping, total: subtotal + shipping, name: u.name, phone: u.phone, city: u.city, address: u.address, createdAt: ago(d) }).returning();
+    await db.insert(t.orderItems).values({ orderId: o.id, productId: p.id, name: p.name, ...choice, unitPrice, stitching, qty: 1 });
   }
   console.log(`Added ${items.length} demo products and ${people.length} demo customers.`);
 }

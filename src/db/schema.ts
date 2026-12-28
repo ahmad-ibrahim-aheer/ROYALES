@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  bigserial, boolean, customType, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uuid, check,
+  bigserial, boolean, customType, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid, check,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
@@ -80,6 +80,11 @@ export const products = pgTable("products", {
   stock: integer("stock").notNull().default(0),
   /** Sizes on sale, separated by commas, such as "S,M,L". Empty means the item has no sizes. Stock is counted for all sizes together. */
   sizes: text("sizes").notNull().default(""),
+  /** Colours of a cloth, each with its dye, such as "Navy #22304f,Gold #c8952e". */
+  colours: text("colours").notNull().default(""),
+  materials: text("materials").notNull().default(""),
+  /** Sold as cloth that a tailor can stitch. The sizes are then only asked for with stitching. */
+  stitch: boolean("stitch").notNull().default(false),
   categoryId: integer("category_id").notNull().references(() => categories.id, { onDelete: "restrict" }),
   imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
   art: text("art"),
@@ -105,13 +110,18 @@ export const sales = pgTable("sales", {
 }, (t) => [check("sales_percent_ok", sql`${t.percent} between 1 and 90`)]);
 
 export const cartItems = pgTable("cart_items", {
+  id: serial("id").primaryKey(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
   size: text("size").notNull().default(""),
+  colour: text("colour").notNull().default(""),
+  material: text("material").notNull().default(""),
+  /** The tailor who stitches it. Empty means the cloth is sent unstitched. */
+  tailor: text("tailor").notNull().default(""),
   qty: integer("qty").notNull().default(1),
   saved: boolean("saved").notNull().default(false),
   createdAt: created(),
-}, (t) => [primaryKey({ columns: [t.userId, t.productId, t.size] })]);
+}, (t) => [uniqueIndex("cart_items_choice").on(t.userId, t.productId, t.size, t.colour, t.material, t.tailor)]);
 
 export const likes = pgTable("likes", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -162,7 +172,12 @@ export const orderItems = pgTable("order_items", {
   productId: integer("product_id").references(() => products.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   size: text("size").notNull().default(""),
+  colour: text("colour").notNull().default(""),
+  material: text("material").notNull().default(""),
+  tailor: text("tailor").notNull().default(""),
   unitPrice: integer("unit_price").notNull(),
+  /** Tailoring for one piece, on top of the unit price. */
+  stitching: integer("stitching").notNull().default(0),
   qty: integer("qty").notNull(),
 }, (t) => [index("order_items_order_idx").on(t.orderId)]);
 

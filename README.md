@@ -4,7 +4,7 @@
 
 ### Dressed from morning to night
 
-An online clothing shop where the sun sets over the Badshahi Masjid while you scroll,<br>and the clothes move like silk in your hand.
+A cloth shop where the sun sets over the Badshahi Masjid while you scroll,<br>and the cloth moves like silk in your hand.
 
 **[Visit the shop](https://royale-amber.vercel.app)** · **[Meet the owner](https://ahmad-ibrahim-portfolio-eta.vercel.app/)** · **[Instagram](https://www.instagram.com/the_royales.4)**
 
@@ -19,14 +19,15 @@ An online clothing shop where the sun sets over the Badshahi Masjid while you sc
 | | |
 |---|---|
 | **A day in Lahore** | The first screen is a 3D Badshahi Masjid. Scroll, and sunrise turns into noon, dusk and a starry night. Open the login page and the sky stays exactly as you left it. |
-| **Cloth you can grab** | Each item fills the screen as a sheet of silk. Take it with a finger or the mouse and it folds, swings and settles. |
+| **Cloth you can grab** | Each item fills the screen as a plain sheet of cloth in its own colour. Take it with a finger or the mouse: it rises in real folds and smooths out again. Pick another colour and the whole sheet is dyed. |
+| **From cloth to stitched** | Choose the colour and material first. Take the cloth as it is, or pick a size and a tailor and get it stitched for one fixed price. |
 | **Real liquid glass** | Menus and buttons bend the page behind them and mirror it along their edges. One floating pill slides between the choices. |
 | **Light, dark or auto** | The new theme opens as a circle from the button you touch. |
 
 <table>
 <tr>
 <td width="50%"><img src="docs/morning.webp" alt="The first screen in the morning"></td>
-<td width="50%"><img src="docs/item.webp" alt="An item shown as silk, with its details on glass"></td>
+<td width="50%"><img src="docs/item.webp" alt="Blue cloth pulled into folds, with the choices for stitching on glass"></td>
 </tr>
 <tr>
 <td><img src="docs/login.webp" alt="The login card in front of the masjid at night"></td>
@@ -41,6 +42,7 @@ An online clothing shop where the sun sets over the Badshahi Masjid while you sc
 **Visitors** look around, search, filter by category, read the blog and see running sales.
 
 **Customers** also get:
+- cloth in the colour and material they choose, unstitched or stitched by a tailor of the shop
 - a cart, with items saved for later
 - likes, browsing history and shared links with visit counts
 - checkout with cash on delivery or JazzCash, and a page to follow each order
@@ -49,6 +51,7 @@ An online clothing shop where the sun sets over the Badshahi Masjid while you sc
 
 **Admins** run the whole shop:
 - add, change, hide and delete products, categories and sales
+- set the colours and materials of each cloth, the tailors and the tailoring price
 - confirm, ship and cancel orders, and check JazzCash transfers
 - see views, likes, orders and order value, by time and by city
 - manage customers, staff and shop settings, and read who changed what
@@ -150,9 +153,14 @@ The data is a real PostgreSQL database kept in `.data/db`. To start again, stop 
 
 Vercel's free Hobby plan is for personal, non-commercial use. It is fine for showing the site. Move to a paid plan before you sell.
 
-## Clothes that move like silk
+## Cloth, colours and stitching
 
-The page of an item fills the screen with its picture as a piece of silk. It moves when a visitor scrolls, or grabs it with a mouse or finger. Add a tall picture (for example 1200 × 1500) in **Admin > Products**; a plain background looks best. For shoes, watches and other things that are not cloth, turn off "show them as moving silk" in **Admin > Categories**.
+- **Colours and materials:** add them to each product in **Admin > Products**. Without a photo, the shop shows folded cloth in these colours.
+- **Your own photo:** add a wide or square picture of the cloth. A photo keeps its own colour when a visitor picks another one.
+- **Stitching:** set the tailors and the fixed tailoring price in **Admin > Settings**. Sales lower the price of the cloth, never the tailoring.
+- **Things that are not cloth:** turn off "show them as silk" in **Admin > Categories** and "our tailors can stitch" on the product.
+
+The cloth lies flat and moves only when somebody grabs it.
 
 ## JazzCash
 

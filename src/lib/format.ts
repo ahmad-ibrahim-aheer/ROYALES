@@ -9,6 +9,8 @@ export const ago = (d: Date) => { const m = Math.max(0, Math.round((Date.now() -
 export const isoDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(d);
 export const slugify = (s: string) =>
   s.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70) || "item";
+/** "Navy #22304f,Gold #c8952e" to names and dyes. */
+export const colourList = (s: string) => sizeList(s).map((x) => ({ name: x.slice(0, -8), hex: x.slice(-7) }));
 /** "S, M, L" to a clean list: no blanks, no repeats. */
 export const sizeList = (s: string) => [...new Set(s.split(",").map((x) => x.trim()).filter(Boolean))];
 export const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;

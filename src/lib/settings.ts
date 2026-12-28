@@ -5,6 +5,9 @@ export const defaults = {
   announcement: "Free delivery on orders over Rs 5,000",
   shipping: "250",
   freeShippingOver: "5000",
+  /** Price to stitch one piece, and who can stitch it. Without tailors, stitching is not offered. */
+  stitching: "2500",
+  tailors: "",
   instagram: "the_royales.4",
   contactPhone: "",
   contactEmail: "",

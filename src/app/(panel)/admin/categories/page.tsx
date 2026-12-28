@@ -8,7 +8,7 @@ type C = typeof categories.$inferSelect;
 const Form = ({ c }: { c?: C }) => <ActionForm action={saveCategory} submit={c ? "Save" : "Add category"} clear={!c} kind={c ? "btn line" : "btn"}>
   {c && <input type="hidden" name="id" value={c.id} />}
   <div className="two"><label className="field">Name<input name="name" defaultValue={c?.name} maxLength={60} required /></label><label className="field">Short description<input name="description" defaultValue={c?.description} maxLength={300} /></label><label className="field">Position<input name="position" type="number" min={0} max={999} defaultValue={c?.position ?? 0} /></label></div>
-  <label className="tick"><input type="checkbox" name="cloth" defaultChecked={c?.cloth ?? true} /> These items are clothes, show them as moving silk</label>
+  <label className="tick"><input type="checkbox" name="cloth" defaultChecked={c?.cloth ?? true} /> These items are cloth, show them as silk that can be grabbed</label>
   <label className="tick"><input type="checkbox" name="hidden" defaultChecked={c?.hidden} /> Hide this category and its items</label></ActionForm>;
 export default async function Categories() {
   await pageUser("admin");

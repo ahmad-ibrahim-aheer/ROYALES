@@ -2,28 +2,31 @@ import { expect, test } from "@playwright/test";
 import { createHmac } from "node:crypto";
 import { customer, team } from "./help";
 test("visitor is asked to log in, then comes back to the item", async ({ page }) => {
-  await page.goto("/p/midnight-suit"); await page.getByText("M", { exact: true }).click(); await page.getByRole("button", { name: "Add to cart" }).click();
-  await expect(page).toHaveURL(/login\?next=%2Fp%2Fmidnight-suit/);
+  await page.goto("/p/festive-shine"); await page.getByText("Satin", { exact: true }).click(); await page.getByRole("button", { name: "Add to cart" }).click();
+  await expect(page).toHaveURL(/login\?next=%2Fp%2Ffestive-shine/);
 });
 test("customer likes, shares, history, cart, JazzCash transfer and analytics", async ({ browser }) => {
   const me = await customer(browser, "Rabia Test"), admin = await team(browser);
-  await me.goto("/p/ivory-kurta-shalwar");
+  await me.goto("/p/winter-warm");
   const like = me.locator(".like.big"); await like.click(); await expect(like).toHaveAttribute("aria-pressed", "true");
   await me.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await me.getByRole("button", { name: "Copy link" }).click(); await expect(me.getByText("Link copied")).toBeVisible();
   const link = await me.evaluate(() => navigator.clipboard.readText()); expect(link).toContain("?s=");
   const friend = await (await browser.newContext()).newPage(); await friend.goto(link); await friend.waitForTimeout(700);
-  await me.goto("/account/likes"); await expect(me.getByRole("link", { name: "Ivory Kurta Shalwar" })).toBeVisible();
-  await me.goto("/account/history"); await expect(me.getByRole("link", { name: "Ivory Kurta Shalwar" })).toBeVisible();
-  await me.goto("/account/shares"); await expect(me.getByRole("row", { name: /Ivory Kurta Shalwar Copied link .* 1$/ })).toBeVisible();
+  await me.goto("/account/likes"); await expect(me.getByRole("link", { name: "Winter Warm" })).toBeVisible();
+  await me.goto("/account/history"); await expect(me.getByRole("link", { name: "Winter Warm" })).toBeVisible();
+  await me.goto("/account/shares"); await expect(me.getByRole("row", { name: /Winter Warm Copied link .* 1$/ })).toBeVisible();
 
-  await me.goto("/p/ivory-kurta-shalwar"); await me.getByText("M", { exact: true }).click(); await me.getByLabel("Quantity").fill("2"); await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
-  await me.goto("/p/grey-hoodie-set"); await me.getByText("L", { exact: true }).click(); await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
-  await me.goto("/cart"); await me.getByRole("listitem").filter({ hasText: "Grey Hoodie Set" }).getByRole("button", { name: "Save for later" }).click();
+  await me.goto("/p/winter-warm"); await me.getByLabel("Olive").check(); await me.getByText("Khaddar", { exact: true }).click(); await expect(me.getByText("Tailor", { exact: true })).toHaveCount(0);
+  await me.getByRole("radio", { name: /^Stitched/ }).check(); await me.getByText("M", { exact: true }).click(); await me.getByText("Master Rafiq").click(); await me.getByLabel("Quantity").fill("2"); await expect(me.locator(".cloth-card .total")).toContainText("Rs 20,800");
+  await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
+  await me.goto("/p/everyday-plain"); await me.getByText("Lawn", { exact: true }).click(); await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
+  await me.goto("/cart"); await me.getByRole("listitem").filter({ hasText: "Everyday Plain" }).getByRole("button", { name: "Save for later" }).click();
   await expect(me.getByRole("heading", { name: "Saved for later" })).toBeVisible();
-  await expect(me.locator(".total")).toContainText("Rs 15,800");
-  await me.getByLabel("Quantity of Ivory Kurta Shalwar").selectOption("1"); await expect(me.locator(".total")).toContainText("Rs 7,900");
+  await expect(me.locator(".total")).toContainText("Rs 20,800");
+  await me.getByLabel("Quantity of Winter Warm").selectOption("1"); await expect(me.locator(".total")).toContainText("Rs 10,400");
   await me.getByRole("link", { name: "Check out" }).click();
+  await expect(me.getByText("Olive, Khaddar, stitched in size M by Master Rafiq")).toBeVisible();
   await me.getByLabel("Address").fill("House 5, Street 9, Cantt"); await me.getByText("JazzCash transfer").click();
   await me.getByRole("button", { name: /Place order/ }).click();
   await expect(me.getByText("Your order is placed")).toBeVisible();
@@ -33,19 +36,20 @@ test("customer likes, shares, history, cart, JazzCash transfer and analytics", a
   await me.reload(); await expect(me.getByText("03007654321")).toBeVisible();
   await me.getByLabel("Transaction ID").fill("123456789012"); await me.getByRole("button", { name: "Send transaction ID" }).click(); await expect(me.getByText("We are checking transaction")).toBeVisible();
   await admin.goto("/admin/orders?show=submitted"); await admin.getByRole("row", { name: /Rabia Test/ }).getByRole("link").click();
+  await expect(admin.getByText("Olive, Khaddar, stitched in size M by Master Rafiq")).toBeVisible(); await expect(admin.getByText("1 × Tailoring")).toBeVisible();
   await admin.getByRole("button", { name: "Payment received" }).click(); await expect(admin.locator(".status.good")).toHaveText("Paid");
   await admin.getByRole("button", { name: "Confirm order" }).click(); await expect(admin.getByRole("button", { name: "Mark as shipped" })).toBeVisible();
   await me.reload(); await expect(me.locator(".status.good")).toHaveText("Paid"); await expect(me.getByText("Confirmed", { exact: true })).toBeVisible();
 
   await admin.goto("/admin?days=30&city=Sialkot");
-  await expect(admin.getByRole("row", { name: "Ivory Kurta Shalwar 1 1 0 1 1" })).toBeVisible();
-  await expect(admin.getByRole("row", { name: "Sialkot Ivory Kurta Shalwar 1 1" })).toBeVisible();
+  await expect(admin.getByRole("row", { name: "Winter Warm 1 1 0 1 1" })).toBeVisible();
+  await expect(admin.getByRole("row", { name: "Sialkot Winter Warm 1 1" })).toBeVisible();
   await admin.goto("/admin/customers?q=rabia"); await admin.getByRole("link", { name: "Rabia Test" }).click(); await expect(admin.getByRole("heading", { name: "Browsing history" })).toBeVisible();
   me.on("dialog", (d) => d.accept()); await me.goto("/account/history"); await me.getByRole("button", { name: "Clear all" }).click(); await expect(me.getByText("Items you look at will show here.")).toBeVisible();
 });
 test("JazzCash online: signed answer pays the order, forged answer does not", async ({ browser, request }) => {
   const me = await customer(browser, "Gateway Test");
-  await me.goto("/p/grey-hoodie-set"); await me.getByText("M", { exact: true }).click(); await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
+  await me.goto("/p/everyday-plain"); await me.getByText("Cotton", { exact: true }).click(); await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
   await me.goto("/checkout"); await me.getByLabel("Address").fill("House 5, Street 9, Cantt"); await me.getByText("JazzCash online").click(); await me.getByRole("button", { name: /Place order/ }).click(); await me.waitForURL(/orders\/RY/);
   const orderUrl = me.url().split("?")[0];
   let sent = ""; await me.route("https://sandbox.jazzcash.com.pk/**", (r) => { sent = r.request().postData() ?? ""; return r.fulfill({ body: "stub" }); });
