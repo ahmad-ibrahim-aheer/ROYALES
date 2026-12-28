@@ -9,6 +9,7 @@ export const defaults = {
   stitching: "2500",
   tailors: "",
   instagram: "the_royales.4",
+  whatsapp: "03086772082",
   contactPhone: "",
   contactEmail: "",
   jazzcashNumber: "",

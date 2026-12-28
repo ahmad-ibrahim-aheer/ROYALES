@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 
-const glass = ".lens, .glass:not(.side), .cloth-card, .btn, .like, .liq > .blob";
+const glass = ".lens, .glass:not(.side), .btn, .like, .liq > .blob";
 /**
  * Liquid glass. Every glass element bends the real page behind it at its rim, like a thick piece of glass, and shows a
  * bright mirror picture of it along the edge. Works in Chrome, Edge and Android browsers. Others get blur and a bright rim from CSS.
@@ -38,7 +38,7 @@ export function LiquidGlass() {
     const tidy = () => { const used = new Set(known.values()); for (const [k, f] of filters) if (!used.has(k)) { f.remove(); filters.delete(k); } };
     const build = (el: HTMLElement) => {
       const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight); if (w < 8 || h < 8) return;
-      const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2), blur = Number(el.dataset.blur ?? (el.matches(".cloth-card") ? 12 : el.matches(".blob") ? 0.5 : h < 90 ? 3 : 5)), key = `${w} ${h} ${r} ${blur}`; if (known.get(el) === key) return;
+      const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2), blur = Number(el.dataset.blur ?? (el.matches(".blob") ? 0.5 : h < 90 ? 3 : 5)), key = `${w} ${h} ${r} ${blur}`; if (known.get(el) === key) return;
       if (!filters.has(key)) filters.set(key, make(w, h, r, blur));
       known.set(el, key); el.style.setProperty("--lens", `url(#${filters.get(key)!.id}) saturate(1.12)`); tidy();
     };

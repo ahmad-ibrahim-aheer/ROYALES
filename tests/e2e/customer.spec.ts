@@ -18,7 +18,7 @@ test("customer likes, shares, history, cart, JazzCash transfer and analytics", a
   await me.goto("/account/shares"); await expect(me.getByRole("row", { name: /Winter Warm Copied link .* 1$/ })).toBeVisible();
 
   await me.goto("/p/winter-warm"); await me.getByLabel("Olive").check(); await me.getByText("Khaddar", { exact: true }).click(); await expect(me.getByText("Tailor", { exact: true })).toHaveCount(0);
-  await me.getByRole("radio", { name: /^Stitched/ }).check(); await me.getByText("M", { exact: true }).click(); await me.getByText("Master Rafiq").click(); await me.getByLabel("Quantity").fill("2"); await expect(me.locator(".cloth-card .total")).toContainText("Rs 20,800");
+  await me.getByRole("radio", { name: /^Stitched/ }).check(); await me.getByText("M", { exact: true }).click(); await me.getByText("Master Rafiq").click(); await me.getByLabel("Quantity").fill("2"); await expect(me.locator(".details .total")).toContainText("Rs 20,800");
   await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
   await me.goto("/p/everyday-plain"); await me.getByText("Lawn", { exact: true }).click(); await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
   await me.goto("/cart"); await me.getByRole("listitem").filter({ hasText: "Everyday Plain" }).getByRole("button", { name: "Save for later" }).click();

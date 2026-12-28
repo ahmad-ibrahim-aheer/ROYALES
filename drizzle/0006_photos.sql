@@ -1,0 +1,1 @@
+ALTER TABLE "products" ADD COLUMN "photos" uuid[] DEFAULT '{}' NOT NULL;

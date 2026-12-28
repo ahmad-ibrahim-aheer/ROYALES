@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
-import { categories, getDb, orders, passwordResets, products, sales, sessions, users } from "@/db";
+import { categories, getDb, images, orders, passwordResets, products, sales, sessions, users } from "@/db";
 import { actionUser } from "@/lib/auth";
 import { changed, siteUrl } from "@/lib/changed";
 import { moveOrder } from "@/lib/checkout";
@@ -36,6 +36,27 @@ export const saveProduct = safe(async (fd) => {
   await changed(me, `${id ? "Edited" : "Added"} product ${v.name} (${rs(v.price)}, ${v.stock} in stock)`);
   if (!id) redirect("/admin/products?saved=1");
   return { ok: "Saved. The shop is updated." };
+});
+const photosOf = (p: { imageId: string | null; photos: string[] }) => [p.imageId, ...p.photos].filter((x) => x !== null);
+export const addPhoto = safe(async (fd) => {
+  const me = await actionUser("admin"), id = f.id.parse(fd.get("id")), db = await getDb();
+  const [p] = await db.select().from(products).where(eq(products.id, id));
+  if (!p) throw new UserError("Product not found.");
+  if (photosOf(p).length >= 8) throw new UserError("An item can have 8 photos. Remove one first.");
+  const photo = await saveImage(fd.get("photo"));
+  if (!photo) throw new UserError("Choose a photo first.");
+  await db.update(products).set(p.imageId ? { photos: [...p.photos, photo] } : { imageId: photo, art: null }).where(eq(products.id, id));
+  await changed(me, `Added a photo to ${p.name}`);
+  return { ok: "Photo added." };
+});
+export const removePhoto = safe(async (fd) => {
+  const me = await actionUser("admin"), id = f.id.parse(fd.get("id")), photo = f.uuid.parse(fd.get("photo")), db = await getDb();
+  const [p] = await db.select().from(products).where(eq(products.id, id));
+  if (!p || !photosOf(p).includes(photo)) throw new UserError("This photo is already removed.");
+  const [imageId = null, ...photos] = photosOf(p).filter((x) => x !== photo);
+  await db.update(products).set({ imageId, photos }).where(eq(products.id, id));
+  await db.delete(images).where(eq(images.id, photo));
+  await changed(me, `Removed a photo from ${p.name}`);
 });
 export const deleteProduct = safe(async (fd) => {
   const me = await actionUser("admin");
@@ -150,7 +171,7 @@ export const saveShopSettings = safe(async (fd) => {
   const phone = z.union([z.literal(""), f.phone], "Enter a mobile number like 0300 1234567.");
   const v = parse(z.object({
     announcement: f.optional("Announcement", 140), shipping: money("Delivery fee"), freeShippingOver: money("Free delivery amount"), stitching: money("Tailoring price"), tailors: list("Tailors", 600, 60),
-    instagram: f.optional("Instagram", 60).transform((s) => s.replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/^@/, "").replace(/[/?].*$/, "")).pipe(z.string().regex(/^[\w.]*$/, "Enter only the Instagram name, like the_royales.4.")), contactPhone: phone, contactEmail: z.union([z.literal(""), f.email], "Enter a valid email address."),
+    instagram: f.optional("Instagram", 60).transform((s) => s.replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/^@/, "").replace(/[/?].*$/, "")).pipe(z.string().regex(/^[\w.]*$/, "Enter only the Instagram name, like the_royales.4.")), whatsapp: phone, contactPhone: phone, contactEmail: z.union([z.literal(""), f.email], "Enter a valid email address."),
     jazzcashNumber: phone, jazzcashTitle: f.optional("Account name", 80),
   }), fd);
   await saveSettings(v);

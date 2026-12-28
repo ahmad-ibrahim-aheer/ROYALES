@@ -8,6 +8,14 @@ export const pictureOf = ({ art, imageId, colours = "", tone }: Pic) => {
   const fold = art && folds.includes(art) ? art : colours && "satin";
   return fold ? { src: `/looks/${fold}.webp`, tone: tone ?? colourList(colours)[0]?.hex ?? "#c8952e" } : undefined;
 };
+export type Slide = { src: string; dyed?: boolean; edge?: boolean };
+/** All pictures of an item: its photos, or cloth from every side until there are photos. */
+export const slidesOf = (p: Pic & { photos: string[]; cloth: boolean }): Slide[] => {
+  const pic = pictureOf(p);
+  if (p.imageId || !pic) return [p.imageId, ...p.photos].flatMap((id) => (id ? [{ src: `/img/${id}` }] : []));
+  const first = { src: pic.src, dyed: true };
+  return p.cloth ? [first, ...folds.map((f) => ({ src: `/looks/${f}.webp`, dyed: true })).filter((s) => s.src !== first.src), { src: "/looks/flat.webp", dyed: true, edge: true }] : [first];
+};
 export function Window({ name, className = "", ...p }: Pic & { name: string; className?: string }) {
   const pic = pictureOf(p);
   return <span className={`window ${pic?.tone ? "dyed" : ""} ${className}`} style={{ background: pic?.tone }}>{pic ? <img src={pic.src} alt={name} loading="lazy" /> : <span className="initial" aria-hidden="true">{(name || "R")[0].toUpperCase()}</span>}</span>;

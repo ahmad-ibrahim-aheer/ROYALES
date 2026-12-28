@@ -14,7 +14,7 @@ const foot = [{ href: "/shop", label: "Shop", icon: "shirt" }, { href: "/sale", 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const [user, s, jar] = await Promise.all([getUser(), getSettings(), cookies()]);
   const inCart = user ? await cartCount(user.id) : 0;
-  const theme = jar.get("theme")?.value ?? "system", mine = user ? homeFor(user.role) : "/login";
+  const theme = jar.get("theme")?.value ?? "system", mine = user ? homeFor(user.role) : "/login", chat = s.whatsapp && `https://wa.me/92${s.whatsapp.slice(1)}`;
   return <div style={{ display: "contents" }}>
     {!jar.has("intro") && <Intro />}
     <a className="skip" href="#main">Skip to content</a>
@@ -34,10 +34,12 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     <footer className="foot"><div className="wrap">
       <div className="stack" style={{ gap: ".75rem" }}><Logo height={18} /><p className="small muted">{[s.contactPhone, s.contactEmail].filter(Boolean).join(", ") || "Delivery all over Pakistan"}</p></div>
       <nav aria-label="Footer">{foot.map((l) => <Link key={l.href} href={l.href}><span className="glass"><Icon name={l.icon} size={22} /></span>{l.label}</Link>)}
-        {s.instagram && <a href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noopener noreferrer"><span className="glass"><Icon name="instagram" size={22} /></span>Instagram</a>}</nav>
+        {s.instagram && <a href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noopener noreferrer"><span className="glass"><Icon name="instagram" size={22} /></span>Instagram</a>}
+        {chat && <a href={chat} target="_blank" rel="noopener noreferrer"><span className="glass"><Icon name="whatsapp" size={22} /></span>WhatsApp</a>}</nav>
       <a className="owner glass" href="https://github.com/ahmad-ibrahim-aheer" target="_blank" rel="noopener noreferrer"><Icon name="work" size={22} /><span><strong>Ahmad Ibrahim</strong><br /><span className="small muted">Owner, see GitHub</span></span><Icon name="go" size={18} /></a>
       <ThemeSwitch value={theme} />
     </div></footer>
+    {chat && <a className="chat" href={chat} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"><Icon name="whatsapp" size={32} /></a>}
     <Liquid className="dock lens" label="Phone menu"><NavLinks exact="/" links={[{ href: "/", label: "Home", icon: "home" }, { href: "/shop", label: "Shop", icon: "shirt" }, { href: "/account/likes", label: "Likes", icon: "heart" }, { href: "/cart", label: "Cart", icon: "cart", count: inCart }, { href: mine, label: user ? "Account" : "Log in", icon: "person" }]} /></Liquid>
     <LiveRefresh />
   </div>;

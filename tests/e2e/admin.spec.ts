@@ -25,9 +25,13 @@ test("admin changes show up in the shop, also on pages that are already open", a
   await shop.getByRole("link", { name: "Brass Watering Can" }).click();
   await expect(shop.getByText("Rs 2,000")).toBeVisible();
   await expect(shop.getByLabel("Brass", { exact: true })).toBeChecked(); await expect(shop.getByText("Polished")).toBeVisible(); await expect(shop.getByText("Stitching")).toHaveCount(0);
-  const img = shop.locator(".silk img").first();
+  const img = shop.locator(".gallery img").first();
   expect(await img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeTruthy();
   await shop.waitForTimeout(1000);
+  await admin.goto("/admin/products"); await admin.getByRole("link", { name: "Brass Watering Can" }).first().click(); await admin.getByLabel("New photo").setInputFiles("public/brand/logo-gold.png"); await admin.getByRole("button", { name: "Add photo" }).click(); await expect(admin.getByText("Photo added.")).toBeVisible();
+  await expect(admin.locator(".photos li")).toHaveCount(2); await shop.reload(); await expect(shop.locator(".track .shot")).toHaveCount(2);
+  admin.once("dialog", (d) => d.accept()); await admin.locator(".photos li").first().getByRole("button", { name: "Remove" }).click(); await expect(admin.locator(".photos li")).toHaveCount(1); await shop.reload(); await expect(shop.locator(".track .shot")).toHaveCount(1); await expect(shop.getByRole("button", { name: "Next picture" })).toHaveCount(0);
+
 
   await admin.goto("/admin/sales");
   await admin.getByLabel("Name").fill("Garden days"); await admin.getByLabel("Discount in percent").fill("25");

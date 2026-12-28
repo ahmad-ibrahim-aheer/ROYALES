@@ -43,20 +43,23 @@ test("the login page keeps the masjid as it was last seen", async ({ page }) => 
   await page.goto("/"); await expect(page.locator(".masjid[data-ready]")).toHaveCount(1); await page.evaluate(() => scrollTo(0, innerHeight * 1.95)); await expect(page.locator(".hero[data-time=night]")).toHaveCount(1);
   await page.getByRole("link", { name: "Log in" }).first().click(); await page.waitForURL("**/login"); await expect(page.locator(".gate-bg img")).toHaveAttribute("src", /^data:image\/jpeg/);
 });
-test("a box opens the item on the whole screen, and the masjid is there for everyone", async ({ page }) => {
+test("a box opens the item, and the masjid is there for everyone", async ({ page }) => {
   await page.goto("/"); await expect(page.locator(".masjid")).toHaveCount(1); await expect(page.getByRole("link", { name: "Festive cloth" })).toBeVisible();
   await page.getByRole("link", { name: "Festive Shine" }).click(); await expect(page.getByRole("heading", { name: "Festive Shine" })).toBeVisible();
-  const cloth = (await page.locator(".silk").boundingBox())!, view = page.viewportSize()!; expect([cloth.width, cloth.height]).toEqual([view.width, view.height]);
+  await expect(page.locator(".gallery .track .shot")).toHaveCount(4);
   await page.goto("/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await page.waitForURL("**/account");
   await page.goto("/"); await expect(page.locator(".masjid")).toHaveCount(1); await expect(page.getByRole("heading", { name: /^Welcome back/ })).toBeVisible();
 });
-test("the cloth moves when it is grabbed, not when the mouse passes, and takes on the colour", async ({ browser }) => {
-  const c = await browser.newContext({ reducedMotion: "no-preference", viewport: { width: 1280, height: 800 } }); await c.addCookies([{ name: "intro", value: "1", url: "http://localhost:3100" }]); // without the opening animation
-  const p = await c.newPage(); await p.goto("/p/festive-shine"); await expect(p.locator(".silk[data-ready]")).toHaveCount(1);
-  const look = () => p.screenshot({ clip: { x: 60, y: 200, width: 500, height: 400 } }), same = async (a: Buffer) => a.equals(await look()); await p.waitForTimeout(2500);
-  const still = await look(); await p.mouse.move(100, 300); await p.mouse.move(500, 500, { steps: 15 }); await p.waitForTimeout(400); expect(await same(still)).toBe(true);
-  await p.mouse.down(); await p.mouse.move(250, 350, { steps: 15 }); expect(await same(still)).toBe(false); await p.mouse.up();
-  await p.getByLabel("Maroon").check(); await expect(p.locator(".silk")).toHaveCSS("background-color", "rgb(110, 31, 42)");
+test("the pictures of an item slide, open close up and take on the colour", async ({ page }) => {
+  await page.goto("/p/festive-shine"); const at = page.locator(".thumbs [aria-current]"); await expect(at).toHaveAttribute("aria-label", "Picture 1");
+  const next = page.getByRole("button", { name: "Next picture" }); await next.click(); await next.click(); await expect(at).toHaveAttribute("aria-label", "Picture 3");
+  await page.getByRole("button", { name: "Picture 4" }).click(); await expect(at).toHaveAttribute("aria-label", "Picture 4"); await next.click(); await expect(at).toHaveAttribute("aria-label", "Picture 1");
+  await page.getByRole("button", { name: "Picture before" }).click(); await expect(at).toHaveAttribute("aria-label", "Picture 4");
+  await page.getByRole("button", { name: "Look closer" }).click(); const big = page.getByRole("dialog"); await expect(big).toBeVisible(); await big.locator(".shot").click(); await expect(big.locator("[data-big]")).toHaveCount(1); await big.getByRole("button", { name: "Close" }).click(); await expect(big).toBeHidden();
+  await page.getByLabel("Maroon").check(); await expect(page.locator(".gallery .window").first()).toHaveCSS("background-color", "rgb(110, 31, 42)");
+});
+test("WhatsApp opens from the green button and from the bottom of the page", async ({ page }) => {
+  await page.goto("/shop"); await expect(page.getByRole("link", { name: "Chat with us on WhatsApp" })).toHaveAttribute("href", "https://wa.me/923086772082"); await expect(page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/923086772082");
 });
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
@@ -72,6 +75,10 @@ test.describe("on a phone", () => {
     a = await middle("Most liked"); b = await middle("Highest price"); await finger(page, a.x, a.y, b.x); await expect(page).toHaveURL(/sort=high/);
     await page.setViewportSize({ width: 280, height: 700 }); await page.goto("/shop"); const sort = page.locator(".rail .liq").nth(1); await expect(sort).toHaveAttribute("data-over", "");
     a = await middle("Most liked"); await finger(page, a.x, a.y, 268, 1500); await expect(page).toHaveURL(/sort=high/); await expect.poll(() => sort.evaluate((e) => e.scrollLeft)).toBeGreaterThan(20);
+  });
+  test("the pictures of an item slide with a finger", async ({ page }) => {
+    await page.goto("/p/festive-shine"); const b = (await page.locator(".track").boundingBox())!; await finger(page, b.x + b.width * 0.7, b.y + b.height * 0.75, b.x + b.width * 0.1); await expect(page.locator(".thumbs [aria-current]")).toHaveAttribute("aria-label", "Picture 2");
+    await page.waitForTimeout(500); await finger(page, b.x + b.width * 0.88, b.y + b.height / 2, b.x + b.width * 0.2); await expect(page.locator(".thumbs [aria-current]")).toHaveAttribute("aria-label", "Picture 3"); // also when it starts on an arrow
   });
   test("the theme buttons stay in place when the address bar comes back", async ({ page }) => {
     await page.goto("/shop"); const dark = page.locator(".foot .theme").getByText("Dark"), over = async () => { const d = (await page.locator(".dock").boundingBox())!, t = (await dark.boundingBox())!; return d.y - t.y - t.height; };

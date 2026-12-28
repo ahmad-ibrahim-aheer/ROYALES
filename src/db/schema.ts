@@ -65,7 +65,7 @@ export const categories = pgTable("categories", {
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
   position: integer("position").notNull().default(0),
-  /** Cloth moves like silk on the page of the item. Turn it off for shoes, watches and so on. */
+  /** Items without photos are shown as folded cloth. Turn it off for shoes, watches and so on. */
   cloth: boolean("cloth").notNull().default(true),
   hidden: boolean("hidden").notNull().default(false),
 });
@@ -87,6 +87,8 @@ export const products = pgTable("products", {
   stitch: boolean("stitch").notNull().default(false),
   categoryId: integer("category_id").notNull().references(() => categories.id, { onDelete: "restrict" }),
   imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
+  /** More photos, shown after the first one. */
+  photos: uuid("photos").array().notNull().default([]),
   art: text("art"),
   featured: boolean("featured").notNull().default(false),
   hidden: boolean("hidden").notNull().default(false),

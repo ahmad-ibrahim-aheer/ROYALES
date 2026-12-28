@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { ne } from "drizzle-orm";
 import { addToCart } from "@/app/actions/shop";
 import { ViewTransition } from "react";
-import { pictureOf } from "@/components/art";
-import { Silk } from "@/components/silk";
+import { slidesOf, Window } from "@/components/art";
+import { Gallery } from "@/components/gallery";
 import { Choices, DyeRoom } from "@/components/choices";
 import { colourList, sizeList } from "@/lib/format";
 import { ActionForm, LikeButton, ShareRow, TrackView } from "@/components/client";
@@ -24,14 +24,14 @@ export async function generateMetadata({ params }: Props) {
 export default async function ProductPage({ params, searchParams }: Props) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
-  const { s } = await searchParams, sizes = sizeList(p.sizes);
+  const { s } = await searchParams, sizes = sizeList(p.sizes), slides = slidesOf(p);
   const [shop, liked, more] = await Promise.all([getSettings(), likedIds(), listProducts({ category: p.categorySlug, limit: 4, where: ne(products.id, p.id) })]);
   const tailors = p.stitch ? sizeList(shop.tailors) : [];
   return <div>
     <TrackView productId={p.id} share={typeof s === "string" ? s : undefined} />
-    <DyeRoom><section className="cloth">
-      <ViewTransition name={`item-${p.id}`} share="morph" default="none"><div className="cloth-bg"><Silk {...pictureOf(p)} name={p.name} moves={p.cloth} /></div></ViewTransition>
-      <div className="cloth-card stack">
+    <DyeRoom><section className="wrap item">
+      <ViewTransition name={`item-${p.id}`} share="morph" default="none"><div className="item-pics">{slides.length ? <Gallery slides={slides} tone={colourList(p.colours)[0]?.hex ?? "#c8952e"} name={p.name} /> : <Window name={p.name} />}</div></ViewTransition>
+      <div className="details stack">
         <Link className="small" href={`/shop?category=${p.categorySlug}`}>{p.category}</Link>
         <h1>{p.name}</h1>
         <div className="row"><Price p={p} big />{p.off > 0 && <span className="status wait">{p.off}% off</span>}<span className="small muted">{p.stock === 0 ? "Sold out" : p.stock <= 5 ? `Only ${p.stock} left` : "In stock"}</span></div>
