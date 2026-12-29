@@ -11,6 +11,7 @@ export const ProductForm = ({ p, cats }: { p?: typeof products.$inferSelect; cat
     <Field label="Description" name="description" as="textarea" defaultValue={p?.description} />
     <div className="two"><Field label="Price in rupees" name="price" type="number" min={1} defaultValue={p?.price} required /><Field label="Stock" name="stock" type="number" min={0} defaultValue={p?.stock ?? 0} required />
       <div className="field"><label htmlFor="f-cat">Category</label><select id="f-cat" name="categoryId" defaultValue={p?.categoryId ?? ""} required>{!p && <option value="" disabled>Choose a category</option>}{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div></div>
+    <label className="tick"><input type="checkbox" name="preorder" defaultChecked={p?.preorder} /> Take pre-orders when it runs out</label>
     <ColourRows value={p?.colours ?? ""} />
     <Field label="Materials" name="materials" defaultValue={p?.materials.replaceAll(",", ", ")} placeholder="Cotton, Lawn, Linen" maxLength={400} hint="Put a comma between materials. All of them have the same price, so add a separate product for a material that costs more." />
     <label className="tick"><input type="checkbox" name="stitch" defaultChecked={p ? p.stitch : true} /> This is cloth that our tailors can stitch</label>

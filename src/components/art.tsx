@@ -18,7 +18,10 @@ export const slidesOf = (p: Pic & { photos: string[]; cloth: boolean }): Slide[]
   const first = { src: pic.src, dyed: true };
   return p.cloth ? [first, ...folds.map((f) => ({ src: `/looks/${f}.webp`, dyed: true })).filter((s) => s.src !== first.src), { src: "/looks/flat.webp", dyed: true, edge: true }] : [first];
 };
-export function Window({ name, className = "", ...p }: Pic & { name: string; className?: string }) {
+/** Smaller copies of an uploaded photo, so that a phone does not load the big one. */
+export const sizesOf = (src: string, sizes: string) => (src.startsWith("/img/") ? { srcSet: `${src}?w=480 480w, ${src}?w=800 800w, ${src} 1200w`, sizes } : {});
+/** `first` is for pictures at the top of a page, which should not wait. */
+export function Window({ name, className = "", first, ...p }: Pic & { name: string; className?: string; first?: boolean }) {
   const pic = pictureOf(p);
-  return <span className={`window ${pic?.tone ? "dyed" : ""} ${className}`} style={{ background: pic?.tone }}>{pic ? <img src={pic.src} alt={name} loading="lazy" /> : <span className="initial" aria-hidden="true">{(name || "R")[0].toUpperCase()}</span>}</span>;
+  return <span className={`window ${pic?.tone ? "dyed" : ""} ${className}`} style={{ background: pic?.tone }}>{pic ? <img src={pic.src} {...sizesOf(pic.src, `${first ? "" : "auto, "}(max-width: 860px) 50vw, 340px`)} alt={name} loading={first ? "eager" : "lazy"} /> : <span className="initial" aria-hidden="true">{(name || "R")[0].toUpperCase()}</span>}</span>;
 }

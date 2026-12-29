@@ -12,7 +12,7 @@ const created = () => at("created_at").notNull().defaultNow();
 
 export const roleEnum = pgEnum("role", ["customer", "staff", "admin"]);
 export const orderStatus = pgEnum("order_status", ["pending", "confirmed", "shipped", "delivered", "cancelled"]);
-export const payMethod = pgEnum("payment_method", ["cod", "jazzcash_transfer", "jazzcash_gateway"]);
+export const payMethod = pgEnum("payment_method", ["cod", "jazzcash_transfer", "jazzcash_gateway", "bank_transfer"]);
 export const payStatus = pgEnum("payment_status", ["unpaid", "submitted", "paid", "rejected"]);
 export const saleScope = pgEnum("sale_scope", ["all", "category", "product"]);
 
@@ -78,6 +78,8 @@ export const products = pgTable("products", {
   description: text("description").notNull().default(""),
   price: integer("price").notNull(),
   stock: integer("stock").notNull().default(0),
+  /** Customers can still order it when the stock is not enough. */
+  preorder: boolean("preorder").notNull().default(false),
   /** Sizes on sale, separated by commas, such as "S,M,L". Empty means the item has no sizes. Stock is counted for all sizes together. */
   sizes: text("sizes").notNull().default(""),
   /** Colours of a cloth, each with its dye, such as "Navy #22304f,Gold #c8952e". */
@@ -157,7 +159,7 @@ export const orders = pgTable("orders", {
   status: orderStatus("status").notNull().default("pending"),
   paymentMethod: payMethod("payment_method").notNull(),
   paymentStatus: payStatus("payment_status").notNull().default("unpaid"),
-  /** Transaction ID typed by the customer after a JazzCash transfer. */
+  /** Transaction ID typed by the customer after a JazzCash or bank transfer. */
   transferId: text("transfer_id").unique(),
   subtotal: integer("subtotal").notNull(),
   shipping: integer("shipping").notNull(),
@@ -167,6 +169,10 @@ export const orders = pgTable("orders", {
   city: text("city").notNull(),
   address: text("address").notNull(),
   note: text("note").notNull().default(""),
+  /** Where the order emails go. Empty in old orders, which use the email of the account. */
+  email: text("email").notNull().default(""),
+  courier: text("courier").notNull().default(""),
+  trackingNumber: text("tracking_number").notNull().default(""),
   createdAt: created(),
 }, (t) => [index("orders_user_idx").on(t.userId), index("orders_created_idx").on(t.createdAt)]);
 
@@ -183,6 +189,8 @@ export const orderItems = pgTable("order_items", {
   /** Tailoring for one piece, on top of the unit price. */
   stitching: integer("stitching").notNull().default(0),
   qty: integer("qty").notNull(),
+  /** Ordered without enough stock, so nothing was taken from the stock. */
+  preorder: boolean("preorder").notNull().default(false),
 }, (t) => [index("order_items_order_idx").on(t.orderId)]);
 
 /** One row per attempt to pay through the JazzCash merchant gateway. */
@@ -195,6 +203,15 @@ export const payments = pgTable("payments", {
   response: jsonb("response"),
   createdAt: created(),
 });
+
+/** Emails about orders. An empty error means it was sent. */
+export const orderEmails = pgTable("order_emails", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  status: orderStatus("status").notNull(),
+  error: text("error").notNull().default(""),
+  createdAt: created(),
+}, (t) => [index("order_emails_order_idx").on(t.orderId)]);
 
 export const posts = pgTable("posts", {
   id: serial("id").primaryKey(),

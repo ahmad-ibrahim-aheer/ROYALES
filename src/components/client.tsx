@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { startTransition, useActionState, useEffect, useId, useOptimistic, useRef, useState } from "react";
 import { beginGateway, recordShare, toggleLike } from "@/app/actions/shop";
 import type { State } from "@/lib/errors";
+import { count } from "./counting";
 import { Heart, Icon, type IconName } from "./icons";
 import { Liquid } from "./liquid";
 
@@ -17,6 +18,7 @@ export function ActionForm({ action, children, submit, extra, className = "form"
   const [state, run, busy] = useActionState(action, first ? { ok: first } : null);
   const form = useRef<HTMLFormElement>(null);
   const send = submit && <button className={kind} disabled={busy}>{busy ? <><span className="spin" /> Please wait…</> : submit}</button>;
+  useEffect(() => { if (state?.hit) count(state.hit); }, [state]);
   useEffect(() => { if (clear && state?.ok) form.current?.reset(); }, [state, clear]);
   return (
     <form ref={form} className={className} action={run} onSubmit={(e) => {

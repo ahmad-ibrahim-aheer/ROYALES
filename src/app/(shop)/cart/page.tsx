@@ -18,11 +18,11 @@ const Line = ({ i }: { i: Item }) => (
     <Window art={i.art} imageId={i.imageId} colours={i.colours} tone={colourList(i.colours).find((c) => c.name === i.colour)?.hex} name={i.name} />
     <div className="grow stack" style={{ gap: ".25rem" }}>
       <h3>{i.visible ? <Link href={`/p/${i.slug}`}>{i.name}</Link> : i.name}</h3>{choiceText(i) && <p className="small muted">{choiceText(i)}</p>}<Price p={i} />{i.stitching > 0 && <p className="small nums">Tailoring {rs(i.stitching)}</p>}
-      {!i.visible ? <p className="small status bad">No longer sold</p> : i.problem ? <p><span className="status bad">Not sold this way any more. Remove it and choose again</span></p> : !i.saved && i.stock < i.wanted && <p><span className="status bad">{i.stock ? `Only ${i.stock} left` : "Sold out"}</span></p>}
+      {!i.visible ? <p className="small status bad">No longer sold</p> : i.problem ? <p><span className="status bad">Not sold this way any more. Remove it and choose again</span></p> : !i.saved && i.stock < i.wanted && <p><span className={`status ${i.preorder ? "wait" : "bad"}`}>{i.preorder ? "Pre-order" : i.stock ? `Only ${i.stock} left` : "Sold out"}</span></p>}
       <div className="row"><Do line={i.line} what={i.saved ? "back" : "save"} label={i.saved ? "Move to cart" : "Save for later"} /><Do line={i.line} what="remove" label="Remove" bad /></div>
     </div>
     {!i.saved && <ActionForm action={updateCart} className="stack"><input type="hidden" name="line" value={i.line} /><input type="hidden" name="do" value="qty" />
-      <AutoSelect name="qty" value={i.qty} label={["Quantity of " + i.name, choiceText(i)].filter(Boolean).join(", ")} options={[...new Set([...Array(Math.min(20, Math.max(1, i.stock))).keys()].map((n) => n + 1).concat(i.qty))]} /></ActionForm>}
+      <AutoSelect name="qty" value={i.qty} label={["Quantity of " + i.name, choiceText(i)].filter(Boolean).join(", ")} options={[...new Set([...Array(i.preorder ? 20 : Math.min(20, Math.max(1, i.stock))).keys()].map((n) => n + 1).concat(i.qty))]} /></ActionForm>}
   </li>
 );
 export default async function CartPage() {

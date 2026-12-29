@@ -8,9 +8,10 @@ export function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    "img-src 'self' blob: data: https://www.facebook.com https://*.google-analytics.com https://www.googletagmanager.com",
     "font-src 'self'",
-    `connect-src 'self'${dev ? " ws:" : ""}`,
+    // Google Analytics and Meta Pixel, which load only when they are set up
+    `connect-src 'self' https://www.facebook.com https://connect.facebook.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${dev ? " ws:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self' https://sandbox.jazzcash.com.pk https://payments.jazzcash.com.pk",

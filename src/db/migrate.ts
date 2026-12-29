@@ -1,8 +1,7 @@
 import { existsSync } from "node:fs";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
-export async function runMigrations() {
-  const url = process.env.DATABASE_URL && (process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL);
+export async function runMigrations(url = process.env.DATABASE_URL && (process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL)) {
   if (!url) return; // the built-in database updates itself when it opens
   const { drizzle } = await import("drizzle-orm/node-postgres");
   const { migrate } = await import("drizzle-orm/node-postgres/migrator");

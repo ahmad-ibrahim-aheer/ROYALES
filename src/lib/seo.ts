@@ -33,7 +33,7 @@ export function productData(p: Product) {
     "@context": "https://schema.org", "@type": "Product", name: p.name, url, sku: String(p.id), category: p.category, description: p.description || `${p.name}, ${kind(p)}`,
     ...(photos.length && { image: photos }), ...(p.materials && { material: sizeList(p.materials).join(", ") }),
     brand: { "@type": "Brand", name: "Royale" }, audience: { "@type": "PeopleAudience", suggestedGender: "male" },
-    offers: { "@type": "Offer", url, price: p.final, priceCurrency: "PKR", itemCondition: "https://schema.org/NewCondition", availability: `https://schema.org/${p.stock > 0 ? "InStock" : "OutOfStock"}` },
+    offers: { "@type": "Offer", url, price: p.final, priceCurrency: "PKR", itemCondition: "https://schema.org/NewCondition", availability: `https://schema.org/${p.stock > 0 ? "InStock" : p.preorder ? "PreOrder" : "OutOfStock"}` },
   }, trail(["Shop", "/shop"], [p.category, `/shop?category=${p.categorySlug}`], [p.name, `/p/${p.slug}`])];
 }
 export const trail = (...steps: [string, string][]) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: steps.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: siteUrl() + path })) });

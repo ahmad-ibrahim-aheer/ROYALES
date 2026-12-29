@@ -12,11 +12,14 @@ export const safe = (fn: (fd: FormData) => Promise<State | void>) =>
       throw e;
     }
   };
-export function parse<T extends z.ZodType>(schema: T, fd: FormData): z.output<T> {
-  const r = schema.safeParse(Object.fromEntries([...fd].filter(([, v]) => typeof v === "string")));
+const texts = (fd: FormData) => Object.fromEntries([...fd].filter(([, v]) => typeof v === "string"));
+function result<T>(r: z.ZodSafeParseResult<T>) {
   if (!r.success) throw new UserError(r.error.issues[0].message);
   return r.data;
 }
+export const parse = <T extends z.ZodType>(schema: T, fd: FormData): z.output<T> => result(schema.safeParse(texts(fd)));
+/** For a form with a rule that has to ask the database. */
+export const parseAsync = async <T extends z.ZodType>(schema: T, fd: FormData): Promise<z.output<T>> => result(await schema.safeParseAsync(texts(fd)));
 export const f = {
   text: (label: string, max: number, min = 1) =>
     z.string(`${label} is missing.`).trim().min(min, min > 1 ? `${label} needs at least ${min} characters.` : `${label} is missing.`).max(max, `${label} can have at most ${max} characters.`),

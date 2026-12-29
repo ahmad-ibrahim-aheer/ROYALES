@@ -11,12 +11,12 @@ async function visit(page: Page, urls: string[]) {
   expect(bad).toEqual([]);
 }
 test("shop and account pages work on phone and desktop", async ({ page }) => {
-  await visit(page, ["/", "/shop", "/shop?q=silk", "/shop?category=festive-cloth&sort=low", "/sale", "/p/festive-shine", "/p/everyday-plain", "/blog", "/blog/how-to-choose-your-size", "/login", "/signup", "/staff/login", "/reset/x"]);
+  await visit(page, ["/", "/shop", "/shop?q=silk", "/shop?category=festive-cloth&sort=low", "/sale", "/p/festive-shine", "/p/everyday-plain", "/blog", "/blog/how-to-choose-your-size", "/shop?colour=blue", "/track", "/policies/privacy", "/policies/returns", "/login", "/signup", "/staff/login", "/reset/x"]);
   await page.goto("/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await page.waitForURL("**/account");
   await visit(page, ["/account", "/account/orders", "/account/likes", "/account/history", "/account/shares", "/account/profile", "/cart"]);
 });
 test("panel pages work on phone and desktop", async ({ browser }) => {
-  const p = await team(browser); await visit(p, ["/admin", "/admin?days=365&city=Lahore", "/admin/orders", "/admin/orders/1", "/admin/products", "/admin/products/1", "/admin/categories", "/admin/sales", "/admin/customers", "/admin/staff", "/admin/activity", "/admin/settings", "/staff", "/staff/posts/new", "/staff/posts/1"]);
+  const p = await team(browser); await visit(p, ["/admin", "/admin?days=365&city=Lahore", "/admin/orders", "/admin/orders/1", "/admin/products", "/admin/products/1", "/admin/categories", "/admin/sales", "/admin/customers", "/admin/staff", "/admin/activity", "/admin/settings", "/staff", "/staff/orders", "/staff/orders/1", "/staff/security", "/staff/posts/new", "/staff/posts/1"]);
 });
 test("theme follows the system and can be changed", async ({ browser }) => {
   const bg = (p: Page) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);

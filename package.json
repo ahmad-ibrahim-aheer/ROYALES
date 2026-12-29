@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
+    "db:copy": "tsx src/db/copy.ts",
     "setup": "tsx src/db/seed.ts",
     "setup:empty": "tsx src/db/seed.ts --empty"
   },

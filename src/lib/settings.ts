@@ -14,6 +14,17 @@ export const defaults = {
   contactEmail: "",
   jazzcashNumber: "",
   jazzcashTitle: "",
+  bankName: "",
+  bankTitle: "",
+  bankAccount: "",
+  /** Used in the policies and in emails. */
+  businessName: "Royale",
+  businessAddress: "",
+  deliveryTime: "3 to 7 working days",
+  returnDays: "7",
+  /** Google Analytics and Meta Pixel. Empty means off. */
+  gaId: "",
+  pixelId: "",
 };
 export type Settings = typeof defaults;
 

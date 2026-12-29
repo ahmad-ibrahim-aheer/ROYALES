@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { slowNet } from "@/lib/net";
 /** Particles fly together into the ROYALE logo when someone first opens the site. Any click or key skips it. */
 export function Intro() {
   const canvas = useRef<HTMLCanvasElement>(null), [done, setDone] = useState(false), [leaving, setLeaving] = useState(false);
@@ -7,7 +8,7 @@ export function Intro() {
     document.cookie = "intro=1; path=/; samesite=lax";
     const c = canvas.current, g = c?.getContext("2d"); let raf = 0, gone = false, end = 0; const timers: ReturnType<typeof setTimeout>[] = [];
     const finish = () => { if (end) return; end = performance.now(); setLeaving(true); timers.push(setTimeout(() => setDone(true), 750)); };
-    if (!c || !g || matchMedia("(prefers-reduced-motion: reduce)").matches) { timers.push(setTimeout(finish, 0)); return () => timers.forEach(clearTimeout); }
+    if (!c || !g || slowNet() || matchMedia("(prefers-reduced-motion: reduce)").matches) { timers.push(setTimeout(finish, 0)); return () => timers.forEach(clearTimeout); }
     const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
     addEventListener("pointerdown", finish); addEventListener("keydown", finish); timers.push(setTimeout(finish, 3800));
     void Promise.all([load("/brand/crown.svg"), load("/brand/wordmark.svg")]).then(([crown, word]) => {

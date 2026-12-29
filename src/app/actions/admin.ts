@@ -2,16 +2,16 @@
 import { redirect } from "next/navigation";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
-import { categories, getDb, images, orders, passwordResets, products, sales, sessions, users } from "@/db";
+import { categories, getDb, images, passwordResets, products, sales, sessions, users } from "@/db";
 import { actionUser } from "@/lib/auth";
 import { changed, siteUrl } from "@/lib/changed";
-import { moveOrder } from "@/lib/checkout";
 import { hashPassword, sha256, token } from "@/lib/crypto";
 import { UserError } from "@/lib/errors";
 import { f, parse, safe } from "@/lib/form";
-import { colourList, rs, sizeList, slugify, statusLabel } from "@/lib/format";
+import { colourList, rs, sizeList, slugify } from "@/lib/format";
 import { saveImage } from "@/lib/images";
-import { saveSettings } from "@/lib/settings";
+import { getSettings, saveSettings } from "@/lib/settings";
+import { sendMail } from "@/lib/smtp";
 
 const list = (label: string, total: number, each: number) => f.optional(label, total).transform((s) => sizeList(s).join(",")).refine((s) => sizeList(s).every((x) => x.length <= each), `Each of the ${label.toLowerCase()} can have at most ${each} characters.`);
 const idOf = (fd: FormData) => (fd.get("id") ? f.id.parse(fd.get("id")) : undefined);
@@ -21,7 +21,7 @@ export const saveProduct = safe(async (fd) => {
   const id = idOf(fd);
   const v = parse(z.object({
     name: f.text("Name", 100), description: f.optional("Description", 3000), price: f.int("Price", 1, 10_000_000),
-    stock: f.int("Stock", 0, 1_000_000), sizes: list("Sizes", 200, 20), materials: list("Materials", 400, 40), stitch: f.check,
+    stock: f.int("Stock", 0, 1_000_000), sizes: list("Sizes", 200, 20), materials: list("Materials", 400, 40), stitch: f.check, preorder: f.check,
     colours: list("Colours", 1000, 38).refine((s) => sizeList(s).every((x) => /^[^#]*[^#\s] #[0-9a-f]{6}$/i.test(x)), "Give every colour a name.").refine((s) => new Set(colourList(s).map((c) => c.name)).size === colourList(s).length, "Two colours have the same name."), categoryId: z.coerce.number("Choose a category.").int().positive("Choose a category."), featured: f.check, hidden: f.check,
   }).refine((x) => !x.stitch || x.sizes, "Add the sizes that a tailor can stitch."), fd);
   const imageId = id ? await saveImage(fd.get("image")) : undefined;
@@ -126,23 +126,6 @@ export const deleteSale = safe(async (fd) => {
   if (row) await changed(me, `Deleted sale ${row.name}`);
 });
 
-export const setOrderStatus = safe(async (fd) => {
-  const me = await actionUser("admin");
-  const v = parse(z.object({ id: f.id, to: z.enum(["confirmed", "shipped", "delivered", "cancelled"]) }), fd);
-  const order = await moveOrder(await getDb(), v.id, v.to);
-  await changed(me, `Order ${order.publicId}: ${statusLabel[order.status]} to ${statusLabel[v.to]}`);
-  return { ok: `Order is now ${statusLabel[v.to].toLowerCase()}.` };
-});
-export const checkTransfer = safe(async (fd) => {
-  const me = await actionUser("admin");
-  const v = parse(z.object({ id: f.id, result: z.enum(["paid", "rejected"]) }), fd);
-  const [order] = await (await getDb()).update(orders).set({ paymentStatus: v.result })
-    .where(and(eq(orders.id, v.id), eq(orders.paymentMethod, "jazzcash_transfer"), eq(orders.paymentStatus, "submitted"))).returning();
-  if (!order) throw new UserError("There is no payment to check on this order.");
-  await changed(me, `Order ${order.publicId}: transfer ${order.transferId} marked ${statusLabel[v.result].toLowerCase()}`);
-  return { ok: v.result === "paid" ? "Payment confirmed." : "Marked as not found. The customer can send the ID again." };
-});
-
 export const addStaff = safe(async (fd) => {
   const me = await actionUser("admin");
   const v = parse(z.object({ name: f.text("Name", 80), email: f.email, role: z.enum(["staff", "admin"]), password: f.password }), fd);
@@ -184,8 +167,16 @@ export const saveShopSettings = safe(async (fd) => {
     announcement: f.optional("Announcement", 140), shipping: money("Delivery fee"), freeShippingOver: money("Free delivery amount"), stitching: money("Tailoring price"), tailors: list("Tailors", 600, 60),
     instagram: f.optional("Instagram", 60).transform((s) => s.replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/^@/, "").replace(/[/?].*$/, "")).pipe(z.string().regex(/^[\w.]*$/, "Enter only the Instagram name, like the_royales.4.")), whatsapp: phone, contactPhone: phone, contactEmail: z.union([z.literal(""), f.email], "Enter a valid email address."),
     jazzcashNumber: phone, jazzcashTitle: f.optional("Account name", 80),
+    bankName: f.optional("Bank", 60), bankTitle: f.optional("Account name", 80), bankAccount: f.optional("Account number", 40).transform((s) => s.replace(/\s/g, "").toUpperCase()).pipe(z.string().regex(/^[A-Z0-9-]*$/, "Enter the account number or IBAN with letters and numbers only.")),
+    businessName: f.text("Business name", 60), businessAddress: f.optional("Business address", 200), deliveryTime: f.text("Delivery time", 60), returnDays: f.int("Days to return", 0, 90).transform(String),
+    gaId: f.optional("Google Analytics ID", 20).transform((s) => s.toUpperCase()).pipe(z.string().regex(/^(G-[A-Z0-9]{4,16})?$/, "A Google Analytics ID looks like G-AB12CD34EF.")), pixelId: f.optional("Meta Pixel ID", 20).pipe(z.string().regex(/^(\d{8,20})?$/, "A Meta Pixel ID has only numbers.")),
   }), fd);
   await saveSettings(v);
   await changed(me, `Changed shop settings${v.jazzcashNumber ? ` (JazzCash number ends in ${v.jazzcashNumber.slice(-4)})` : ""}`);
   return { ok: "Saved. The shop is updated." };
+});
+export const testMail = safe(async () => {
+  const me = await actionUser("admin"), { businessName: from } = await getSettings(), text = "This is a test. The emails of your shop work.";
+  await sendMail({ to: me.email, from, subject: `Test email from ${from}`, text, html: `<p>${text}</p>` }).catch((e: Error) => { throw new UserError(`Not sent. ${e.message}`); });
+  return { ok: `Sent to ${me.email}.` };
 });

@@ -6,7 +6,7 @@ import { choiceProblem, tailoring } from "./choice";
 import { UserError } from "./errors";
 import { shippingFor, type Settings } from "./settings";
 
-export type Delivery = { name: string; phone: string; city: string; address: string; note: string };
+export type Delivery = { name: string; phone: string; city: string; address: string; note: string; email?: string };
 type Method = (typeof orders.$inferInsert)["paymentMethod"];
 
 /** Short, unguessable order number such as RY-7K3M9QXT. */
@@ -22,7 +22,7 @@ export async function placeOrder(db: DB, o: { userId: string; method: Method; de
     const lines = await tx.delete(cartItems).where(and(eq(cartItems.userId, o.userId), eq(cartItems.saved, false))).returning();
     if (!lines.length) throw new UserError("Your cart is empty.");
     lines.sort((a, b) => a.productId - b.productId);
-    const items = await tx.select({ id: products.id, name: products.name, price: finalPrice, sizes: products.sizes, colours: products.colours, materials: products.materials, stitch: products.stitch })
+    const items = await tx.select({ id: products.id, name: products.name, price: finalPrice, sizes: products.sizes, colours: products.colours, materials: products.materials, stitch: products.stitch, preorder: products.preorder })
       .from(products).innerJoin(categories, eq(categories.id, products.categoryId))
       .where(and(inArray(products.id, lines.map((l) => l.productId)), isVisible)).orderBy(asc(products.id));
     let subtotal = 0;
@@ -34,9 +34,9 @@ export async function placeOrder(db: DB, o: { userId: string; method: Method; de
       const stitching = tailoring(line, o.settings);
       const taken = await tx.update(products).set({ stock: sql`${products.stock} - ${line.qty}` })
         .where(and(eq(products.id, line.productId), sql`${products.stock} >= ${line.qty}`)).returning({ id: products.id });
-      if (!taken.length) throw new UserError(`There is not enough stock of ${item.name}. Lower the quantity and try again.`);
+      if (!taken.length && !item.preorder) throw new UserError(`There is not enough stock of ${item.name}. Lower the quantity and try again.`);
       subtotal += (item.price + stitching) * line.qty;
-      rows.push({ productId: item.id, name: item.name, size: line.size, colour: line.colour, material: line.material, tailor: line.tailor, unitPrice: item.price, stitching, qty: line.qty });
+      rows.push({ productId: item.id, name: item.name, size: line.size, colour: line.colour, material: line.material, tailor: line.tailor, unitPrice: item.price, stitching, qty: line.qty, preorder: !taken.length });
     }
     const shipping = shippingFor(subtotal, o.settings);
     const total = subtotal + shipping;
@@ -55,18 +55,18 @@ const next: Record<string, string[]> = {
 export const nextStatuses = (status: string) => next[status] ?? [];
 
 /** Moves an order forward. Cancelling puts the stock back, exactly once. */
-export async function moveOrder(db: DB, id: number, to: (typeof orders.$inferSelect)["status"]) {
+export async function moveOrder(db: DB, id: number, to: (typeof orders.$inferSelect)["status"], extra: Partial<typeof orders.$inferInsert> = {}) {
   return db.transaction(async (tx) => {
     const [order] = await tx.select().from(orders).where(eq(orders.id, id)).for("update");
     if (!order) throw new UserError("Order not found.");
     if (!nextStatuses(order.status).includes(to)) throw new UserError(`This order is already ${order.status}.`);
     if (to === "cancelled") {
       const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, id)).orderBy(asc(orderItems.productId));
-      for (const i of items) if (i.productId) await tx.update(products).set({ stock: sql`${products.stock} + ${i.qty}` }).where(eq(products.id, i.productId));
+      for (const i of items) if (i.productId && !i.preorder) await tx.update(products).set({ stock: sql`${products.stock} + ${i.qty}` }).where(eq(products.id, i.productId));
     }
     // Cash is collected at the door, so a delivered cash order is a paid order.
     const paid = to === "delivered" && order.paymentMethod === "cod" ? { paymentStatus: "paid" as const } : {};
-    await tx.update(orders).set({ status: to, ...paid }).where(eq(orders.id, id));
+    await tx.update(orders).set({ ...extra, status: to, ...paid }).where(eq(orders.id, id));
     return order;
   });
 }

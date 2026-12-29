@@ -57,6 +57,13 @@
       "when": 1798432838315,
       "tag": "0007_silk",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798574332294,
+      "tag": "0008_orders",
+      "breakpoints": true
     }
   ]
 }

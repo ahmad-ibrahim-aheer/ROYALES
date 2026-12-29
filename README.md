@@ -40,21 +40,21 @@ A cloth shop where the sun sets over the Badshahi Masjid while you scroll,<br>an
 
 ## What everyone can do
 
-**Visitors** look around, search, filter by category, read the blog and see running sales.
+**Visitors** look around, search by word or colour, filter by category, read the blog, order on WhatsApp and track an order with its number.
 
 **Customers** also get:
 - cloth in the colour and material they choose, unstitched or stitched by a tailor of the shop
 - a cart, with items saved for later
 - likes, browsing history and shared links with visit counts
 - "Buy now", which goes straight to the checkout
-- checkout with cash on delivery or JazzCash, and a page to follow each order and to choose another way to pay
+- checkout with cash on delivery, JazzCash or bank transfer, emails about the order, and a page to follow each order and to choose another way to pay
 
-**Blog staff** write, preview and publish posts in their own panel.
+**Staff** look after orders and write the blog in their own panel. They see the phone number and address on each order, so give this login only to people you trust.
 
 **Admins** run the whole shop:
 - add, change, hide and delete products, categories and sales
 - set the colours and materials of each cloth, the tailors and the tailoring price
-- confirm, ship and cancel orders, and check JazzCash transfers
+- confirm, ship and cancel orders, add tracking numbers, and check transfers
 - see views, likes, orders and order value, by time and by city
 - manage customers, staff and shop settings, and read who changed what
 
@@ -100,13 +100,34 @@ tests                 unit tests and browser tests
 | `categories`, `products`, `sales`, `images` | the shop |
 | `cart_items` | carts and items saved for later |
 | `likes`, `views`, `shares` | customer activity, used for the dashboard |
-| `orders`, `order_items`, `payments` | orders and JazzCash attempts |
+| `orders`, `order_items`, `order_emails`, `payments` | orders, their emails and JazzCash attempts |
 | `posts` | the blog |
 | `settings`, `audit_log` | shop settings and who changed what |
 
 `src/db/schema.ts` describes every table. After you change it, run `npm run db:generate`.
 
 </details>
+
+## From order to delivery
+
+1. The customer places the order. The shop emails them what they ordered and that a salesman will contact them.
+2. Staff open the order in **Orders** and press **Message on WhatsApp**. The message is already written.
+3. For cash on delivery, staff tick that they contacted the customer, then press **Confirm order**. The customer gets a second email.
+4. Staff add the courier and tracking number and press **Mark as shipped**. The customer gets them by email and on `/track`.
+
+The site cannot send WhatsApp messages by itself. That needs a paid WhatsApp Business API account.
+
+**Order emails** are sent through Gmail. Turn on 2-step verification in your Google account, make an app password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), and add these two settings in Vercel. Then press **Send me a test email** in **Admin > Settings**.
+
+| Name | Value |
+|---|---|
+| `GMAIL_USER` | the Gmail address |
+| `GMAIL_APP_PASSWORD` | the app password, not your normal one |
+
+## Policies and visitor counting
+
+- **Policies:** shipping, returns, privacy and terms are at `/policies/…`. Fees, days and contact details come from **Admin > Settings**. The texts are in `src/lib/policies.ts`. They are a starting point, not legal advice, so read them before you sell.
+- **Google Analytics and Meta Pixel:** enter their IDs in **Admin > Settings**. They load after the page, and never for visitors whose browser asks not to be tracked. In Google Analytics, turn off page views from browser history events, or some pages count twice.
 
 ## Found on Google
 
@@ -160,6 +181,26 @@ The data is a real PostgreSQL database kept in `.data/db`. To start again, stop 
 5. Log in, change the admin password and turn on two-step login in **Settings**.
 
 Vercel's free Hobby plan is for personal, non-commercial use. It is fine for showing the site. Move to a paid plan before you sell.
+
+## Move to another host or database later
+
+The shop needs only Node.js 22 and a PostgreSQL database. It is not tied to Neon or Vercel.
+
+**Another database:** make an empty PostgreSQL database, stop taking orders for a few minutes, and run this on your PC. It copies everything, only reads the old database, and stops if the new one is not empty.
+
+```powershell
+$env:DATABASE_URL="the old address"; $env:NEW_DATABASE_URL="the new address"; npm run db:copy
+```
+
+Then change `DATABASE_URL` on your host and deploy again.
+
+**Another host:** copy all settings, keep the same `AUTH_SECRET` so that two-step login still works, and run:
+
+```powershell
+npm ci; npm run db:migrate; npm run build; npm start
+```
+
+Put it behind HTTPS and a proxy that sets `X-Forwarded-For` itself, because the limits on login tries use that address.
 
 ## Cloth, colours and stitching
 

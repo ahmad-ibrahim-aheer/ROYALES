@@ -17,8 +17,13 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} $
 export const statusLabel: Record<string, string> = {
   pending: "Pending", confirmed: "Confirmed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled",
   unpaid: "Not paid", submitted: "Checking payment", paid: "Paid", rejected: "Payment not found",
-  cod: "Cash on delivery", jazzcash_transfer: "JazzCash transfer", jazzcash_gateway: "JazzCash online",
+  cod: "Cash on delivery", jazzcash_transfer: "JazzCash transfer", jazzcash_gateway: "JazzCash online", bank_transfer: "Bank transfer",
 };
+export const isTransfer = (method: string) => method === "jazzcash_transfer" || method === "bank_transfer";
+/** Opens a WhatsApp chat with a Pakistani mobile number such as 03001234567. */
+export const whatsapp = (phone: string, text?: string) => `https://wa.me/92${phone.slice(1)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+/** An item that is not in stock can still be ordered when the shop takes pre-orders for it. */
+export const stockState = (p: { stock: number; preorder: boolean }) => (p.stock > 0 ? "In stock" : p.preorder ? "Pre-order" : "Sold out");
 export const cities = [
   "Karachi", "Lahore", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Peshawar", "Quetta", "Hyderabad", "Sialkot",
   "Gujranwala", "Bahawalpur", "Sargodha", "Sukkur", "Abbottabad", "Mardan", "Rahim Yar Khan", "Gujrat", "Jhelum",

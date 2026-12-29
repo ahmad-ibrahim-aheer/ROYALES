@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -10,11 +11,12 @@ import { choiceProblem } from "@/lib/choice";
 import { siteUrl } from "@/lib/changed";
 import { moveOrder, placeOrder } from "@/lib/checkout";
 import { UserError } from "@/lib/errors";
-import { f, parse, safe } from "@/lib/form";
+import { f, parse, parseAsync, safe } from "@/lib/form";
 import { gatewayConfig, startPayment } from "@/lib/jazzcash";
+import { mailOrder } from "@/lib/order-mail";
 import { allow } from "@/lib/rate";
 import { getSettings } from "@/lib/settings";
-import { statusLabel } from "@/lib/format";
+import { isTransfer, statusLabel, stockState } from "@/lib/format";
 
 async function visible(id: number) {
   const [p] = await listProducts({ where: eq(products.id, id), limit: 1 });
@@ -50,13 +52,13 @@ export const addToCart = safe(async (fd) => {
   const mine = await db.select().from(cartItems).where(and(eq(cartItems.userId, user.id), eq(cartItems.productId, p.id), eq(cartItems.saved, false)));
   const have = mine.reduce((n, i) => n + i.qty, 0), same = mine.find((i) => i.size === choice.size && i.colour === colour && i.material === material && i.tailor === choice.tailor)?.qty ?? 0;
   const add = v.extra ? Math.max(0, v.qty - same) : v.qty;
-  if (p.stock < have + add) throw new UserError(p.stock === 0 ? "This item is sold out." : `Only ${p.stock} in stock${have ? `, and ${have} in your cart already` : ""}.`);
+  if (!p.preorder && p.stock < have + add) throw new UserError(p.stock === 0 ? "This item is sold out." : `Only ${p.stock} in stock${have ? `, and ${have} in your cart already` : ""}.`);
   const qty = Math.min(20, same + add);
   await db.insert(cartItems).values({ userId: user.id, productId: p.id, ...choice, qty })
     .onConflictDoUpdate({ target: [cartItems.userId, cartItems.productId, cartItems.size, cartItems.colour, cartItems.material, cartItems.tailor], set: { qty, saved: false } });
   revalidatePath("/", "layout");
   if (v.extra) redirect("/checkout");
-  return { ok: "Added to your cart." };
+  return { ok: stockState(p) === "Pre-order" ? "Added to your cart as a pre-order." : "Added to your cart.", hit: { event: "add_to_cart", value: p.final * v.qty, items: [{ id: p.id, name: p.name, qty: v.qty }] } };
 });
 
 export const updateCart = safe(async (fd) => {
@@ -69,23 +71,24 @@ export const updateCart = safe(async (fd) => {
     const [line] = await db.select().from(cartItems).where(mine);
     if (!line) throw new UserError("This item is not in your cart any more.");
     const p = await visible(line.productId);
-    if (v.qty > p.stock) throw new UserError(`Only ${p.stock} of ${p.name} in stock.`);
+    if (!p.preorder && v.qty > p.stock) throw new UserError(`Only ${p.stock} of ${p.name} in stock.`);
     await db.update(cartItems).set({ qty: v.qty }).where(mine);
   } else await db.update(cartItems).set({ saved: v.do === "save" }).where(mine);
   revalidatePath("/", "layout");
 });
 
-const payWay = z.enum(["cod", "jazzcash_transfer", "jazzcash_gateway"], "Choose how you want to pay.").refine((m) => m !== "jazzcash_gateway" || !!gatewayConfig(), "JazzCash online payment is not set up yet. Choose another way to pay.");
+const payWay = z.enum(["cod", "jazzcash_transfer", "jazzcash_gateway", "bank_transfer"], "Choose how you want to pay.").refine(async (m) => m !== "bank_transfer" || !!(await getSettings()).bankAccount, "Bank transfer is not set up yet. Choose another way to pay.").refine((m) => m !== "jazzcash_gateway" || !!gatewayConfig(), "JazzCash online payment is not set up yet. Choose another way to pay.");
 export const checkOut = safe(async (fd) => {
   const user = await actionUser();
-  const v = parse(z.object({
-    name: f.text("Name", 80), phone: f.phone, city: f.city, address: f.text("Address", 300, 10), note: f.optional("Note", 300),
+  const v = await parseAsync(z.object({
+    name: f.text("Name", 80), phone: f.phone, email: f.email, city: f.city, address: f.text("Address", 300, 10), note: f.optional("Note", 300),
     method: payWay, expectedTotal: z.coerce.number().int(),
   }), fd);
   if (!(await allow("order", user.id, 10, 3600))) throw new UserError("Too many orders in one hour. Try again later.");
   const db = await getDb();
   const { method, expectedTotal, ...delivery } = v;
   const order = await placeOrder(db, { userId: user.id, method, delivery, expectedTotal, settings: await getSettings() });
+  after(() => mailOrder(order.id));
   if (!user.address) await db.update(users).set({ address: v.address, city: v.city }).where(eq(users.id, user.id));
   revalidatePath("/", "layout");
   redirect(`/account/orders/${order.publicId}?new=1`);
@@ -101,7 +104,7 @@ async function myOrder(fd: FormData) {
 const notPaid = inArray(orders.paymentStatus, ["unpaid", "rejected"]);
 /** The customer goes back and pays another way. Possible until the order is shipped, and never while a payment is being checked. */
 export const changePayment = safe(async (fd) => {
-  const order = await myOrder(fd), v = parse(z.object({ method: payWay }), fd);
+  const order = await myOrder(fd), v = await parseAsync(z.object({ method: payWay }), fd);
   const done = await (await getDb()).update(orders).set({ paymentMethod: v.method, paymentStatus: "unpaid" })
     .where(and(eq(orders.id, order.id), inArray(orders.status, ["pending", "confirmed"]), notPaid)).returning({ id: orders.id });
   if (!done.length) throw new UserError("The payment of this order can no longer be changed. Contact the shop.");
@@ -110,13 +113,13 @@ export const changePayment = safe(async (fd) => {
 });
 export const sendTransferId = safe(async (fd) => {
   const order = await myOrder(fd);
-  const { transferId } = parse(z.object({ transferId: z.string().trim().regex(/^[A-Za-z0-9]{8,20}$/, "Enter the transaction ID from the JazzCash SMS.") }), fd);
-  if (order.paymentMethod !== "jazzcash_transfer" || order.status === "cancelled" || !["unpaid", "rejected"].includes(order.paymentStatus))
+  const { transferId } = parse(z.object({ transferId: z.string().trim().regex(/^[A-Za-z0-9-]{6,30}$/, "Enter the transaction ID from the SMS or the app.") }), fd);
+  if (!isTransfer(order.paymentMethod) || order.status === "cancelled" || !["unpaid", "rejected"].includes(order.paymentStatus))
     throw new UserError("This order does not need a transaction ID.");
   const db = await getDb();
   const [used] = await db.select({ id: orders.id }).from(orders).where(eq(orders.transferId, transferId));
   if (used && used.id !== order.id) throw new UserError("This transaction ID was already used.");
-  await db.update(orders).set({ transferId, paymentStatus: "submitted" }).where(and(eq(orders.id, order.id), eq(orders.paymentMethod, "jazzcash_transfer"), notPaid));
+  await db.update(orders).set({ transferId, paymentStatus: "submitted" }).where(and(eq(orders.id, order.id), eq(orders.paymentMethod, order.paymentMethod), notPaid));
   revalidatePath("/", "layout");
   return { ok: "Thank you. We will check the payment." };
 });
@@ -124,6 +127,7 @@ export const cancelMyOrder = safe(async (fd) => {
   const order = await myOrder(fd);
   if (order.status !== "pending" || !["unpaid", "rejected"].includes(order.paymentStatus)) throw new UserError("This order can no longer be cancelled here. Contact the shop.");
   await moveOrder(await getDb(), order.id, "cancelled");
+  after(() => mailOrder(order.id));
   revalidatePath("/", "layout");
   return { ok: "Order cancelled." };
 });

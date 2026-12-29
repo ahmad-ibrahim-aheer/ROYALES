@@ -1,8 +1,11 @@
 import { expect, type Browser, type Page } from "@playwright/test";
 import { env } from "../../playwright.config";
 export { env };
+/** A visitor with an address of their own, so that the tests together do not reach the limit on logins. */
+let visitors = 0;
+const visitor = async (browser: Browser) => (await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `10.${process.pid % 250}.0.${++visitors % 250}` } })).newPage();
 export async function team(browser: Browser, who: "ADMIN" | "STAFF" = "ADMIN") {
-  const page = await (await browser.newContext()).newPage();
+  const page = await visitor(browser);
   await page.goto("/staff/login");
   await login(page, env[`SEED_${who}_EMAIL`], env[`SEED_${who}_PASSWORD`]);
   await page.waitForURL(who === "ADMIN" ? "**/admin" : "**/staff");
@@ -14,7 +17,7 @@ export async function login(page: Page, email: string, password: string) {
   await page.locator("main").getByRole("button", { name: "Log in" }).click();
 }
 export async function customer(browser: Browser, name: string, city = "Sialkot") {
-  const page = await (await browser.newContext()).newPage();
+  const page = await visitor(browser);
   await page.goto("/signup");
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Email").fill(`${name.toLowerCase().replace(/\W/g, "")}@example.com`);

@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { slowNet } from "@/lib/net";
 /** The Badshahi Masjid behind the first screen. A picture is shown until the 3D view is ready, or when it cannot run. */
 export function Masjid() {
   const canvas = useRef<HTMLCanvasElement>(null), [ready, setReady] = useState(false);
   useEffect(() => {
     let gone = false, stop: (() => void) | undefined;
-    import("@/scene/masjid").then(({ startMasjid }) => { if (gone || !canvas.current) return; stop = startMasjid(canvas.current, canvas.current.closest("section")!); setReady(true); }).catch(() => undefined);
-    return () => { gone = true; stop?.(); };
+    // The 3D scene is the biggest download, so the page itself comes first
+    const begin = () => slowNet() ? undefined : import("@/scene/masjid").then(({ startMasjid }) => { if (gone || !canvas.current) return; stop = startMasjid(canvas.current, canvas.current.closest("section")!); setReady(true); }).catch(() => undefined);
+    if (document.readyState === "complete") void begin(); else addEventListener("load", begin, { once: true });
+    return () => { gone = true; removeEventListener("load", begin); stop?.(); };
   }, []);
   return <span className="masjid" data-ready={ready || undefined} aria-hidden="true">
     {/* eslint-disable-next-line @next/next/no-img-element */}
