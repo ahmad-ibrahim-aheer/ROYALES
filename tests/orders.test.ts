@@ -10,6 +10,7 @@ import * as schema from "@/db/schema";
 import { listProducts } from "@/lib/catalog";
 import { moveOrder, placeOrder } from "@/lib/checkout";
 import { groupOf, groups, inFront, matching } from "@/lib/colours";
+import { claim, handlerOf } from "@/lib/handler";
 import { letter, whatsappText } from "@/lib/letters";
 import { policy, policyLinks } from "@/lib/policies";
 import { defaults } from "@/lib/settings";
@@ -64,6 +65,13 @@ describe("messages to the customer", () => {
     expect(got.join("\n")).toContain(Buffer.from(mail.text).toString("base64")); await expect(deliver(socket(), { ...mail, to: "a@b.c>\r\nRCPT TO:<z@z.z" }, "shop@gmail.test", "x")).rejects.toThrow("not an email"); s.close();
   });
   it("reports a refused login", async () => { const { s, socket } = await server(false); await expect(deliver(socket(), mail, "shop@gmail.test", "bad")).rejects.toThrow("535"); s.close(); });
+});
+
+it("the first person handles a customer, until a colleague takes over", async () => {
+  const [a, b] = await db.insert(users).values(["A", "B"].map((name) => ({ name, role: "staff" as const, email: `${name}@x.test`, passwordHash: "none", city: "Lahore" }))).returning();
+  expect(await handlerOf(db, userId)).toBeUndefined(); expect((await Promise.all([claim(db, userId, a.id), claim(db, userId, b.id)])).filter(Boolean)).toHaveLength(1);
+  await claim(db, userId, a.id, true); expect(await claim(db, userId, b.id)).toBe(false); expect((await handlerOf(db, userId)).name).toBe("A");
+  await claim(db, userId, b.id, true); expect((await handlerOf(db, userId)).name).toBe("B");
 });
 
 it("fills every policy from the settings", () => {

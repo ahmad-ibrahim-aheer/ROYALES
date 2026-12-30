@@ -10,9 +10,13 @@ test("staff confirm an order after contacting the customer, ship it, and anyone 
   await me.getByText("Choose another way to pay", { exact: true }).click(); await me.getByRole("radio", { name: "Cash on delivery" }).check(); await me.getByRole("button", { name: "Change payment" }).click(); await expect(me.getByText("You now pay with: Cash on delivery.")).toBeVisible();
 
   await staff.goto("/staff/orders?show=pending"); await staff.getByRole("link", { name: number }).click(); await expect(staff.getByText("sanaorder@example.com")).toBeVisible(); await expect(staff.getByRole("link", { name: "Message on WhatsApp" })).toHaveAttribute("href", new RegExp(`wa\\.me/923001234567\\?text=.*${number}`));
-  await expect(staff.getByRole("link", { name: "Sana Order" })).toHaveCount(0); // customer pages are for admins
+  await expect(staff.getByText("Nobody is handling this customer yet.")).toBeVisible();
   await staff.getByRole("button", { name: "Confirm order" }).click(); await expect(staff.getByRole("button", { name: "Mark as shipped" })).toHaveCount(0); // the box is not ticked
   await staff.getByLabel("I contacted the customer").check(); await staff.getByRole("button", { name: "Confirm order" }).click(); await staff.getByLabel("Courier").fill("TCS"); await staff.getByLabel("Tracking number").fill("TCS-778"); await staff.getByRole("button", { name: "Mark as shipped" }).click(); await expect(staff.getByRole("button", { name: "Save tracking" })).toBeVisible();
+  await expect(staff.getByText("You are handling this customer")).toBeVisible();
+  await admin.goto("/admin/orders"); await expect(admin.getByRole("row", { name: new RegExp(number) }).getByText("Blog Writer")).toBeVisible(); await admin.getByRole("link", { name: number }).click(); await expect(admin.getByText("Blog Writer is handling this customer")).toBeVisible();
+  admin.once("dialog", (d) => d.accept()); await admin.getByRole("button", { name: "Take over" }).click(); await expect(admin.getByText("You are handling this customer")).toBeVisible(); await staff.reload(); await expect(staff.getByText("is handling this customer")).toBeVisible(); await expect(staff.getByText("You are handling")).toHaveCount(0);
+  await staff.goto("/staff/orders"); await expect(staff.getByRole("columnheader", { name: "Handled by" })).toBeVisible(); await expect(staff.getByRole("columnheader", { name: "Total" })).toHaveCount(0);
   await admin.goto("/admin/activity"); await expect(admin.getByText(`Order ${number}: Pending to Confirmed`)).toBeVisible();
 
   const visitor = await (await browser.newContext()).newPage(); await visitor.goto(`/track?order=${number}`); await visitor.getByLabel("Mobile number").fill("0300 9999999"); await visitor.getByRole("button", { name: "Track order" }).click(); await expect(visitor.getByText("We did not find this order")).toBeVisible();

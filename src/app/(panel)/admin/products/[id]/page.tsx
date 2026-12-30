@@ -10,7 +10,7 @@ import { categories, getDb, likes, products, users } from "@/db";
 import { count, desc } from "drizzle-orm";
 import { pageUser } from "@/lib/auth";
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
-  await pageUser("admin");
+  const me = await pageUser("staff");
   const id = Number((await params).id), db = await getDb();
   const [p] = Number.isSafeInteger(id) && id < 2 ** 31 ? await db.select().from(products).where(eq(products.id, id)) : [];
   if (!p) notFound();
@@ -22,6 +22,6 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
       <div className="box stack"><h3>Photos</h3><p className="small muted">Customers slide through them on the page of the item. Up to 8.{silk !== undefined && " One of them can also be seen as moving silk."}</p>
         {[p.imageId, ...p.photos].some(Boolean) && <ul className="photos">{[p.imageId, ...p.photos].map((x, i) => x && <li key={x}><Window imageId={x} name={`Photo ${i + 1}`} />{silk !== undefined && (x === silk ? <p><strong>Silk view</strong></p> : <ActionForm action={setSilk} className="" submit="Use as silk" kind="link"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="photo" value={x} /></ActionForm>)}<ActionForm action={removePhoto} className="" submit="Remove" kind="link bad" confirm="Remove this photo?"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="photo" value={x} /></ActionForm></li>)}</ul>}
         <ActionForm action={addPhoto} submit="Add photo" kind="btn line sm" clear><input type="hidden" name="id" value={p.id} /><Field label="New photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" hint="JPG, PNG or WebP, up to 3.5 MB." required /></ActionForm></div>
-      <div className="box stack"><h3>Likes by area, all time</h3><Bars unit="like" rows={areas} /></div>
+      {me.role === "admin" && <div className="box stack"><h3>Likes by area, all time</h3><Bars unit="like" rows={areas} /></div>}
       <ActionForm action={deleteProduct} submit="Delete product" kind="btn line sm" confirm={`Delete ${p.name}? Its likes and history are deleted too. This cannot be undone. To keep them, hide it instead.`}><input type="hidden" name="id" value={p.id} /></ActionForm></aside></div></div>;
 }

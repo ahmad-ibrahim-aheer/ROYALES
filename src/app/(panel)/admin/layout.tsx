@@ -1,9 +1,13 @@
 import { Panel } from "@/components/panel";
 import { ordersToDo } from "@/components/order-desk";
+import { StaffPanel } from "@/components/staff-panel";
 import { pageUser } from "@/lib/auth";
 export const metadata = { title: "Admin", robots: { index: false } };
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const user = await pageUser("admin"), todo = await ordersToDo();
+  // Staff may use some of these pages. Every page checks by itself who may see it.
+  const user = await pageUser("staff");
+  if (user.role !== "admin") return <StaffPanel user={user}>{children}</StaffPanel>;
+  const todo = await ordersToDo();
   return <Panel user={user} title="Admin" exact="/admin" settings="/admin/settings" search links={[{ href: "/admin", label: "Home", icon: "home" }, { href: "/admin/orders", label: "Orders", icon: "box", count: todo }]}
     group={{ label: "Catalogue", links: [{ href: "/admin/products", label: "Products", icon: "shirt" }, { href: "/admin/categories", label: "Categories", icon: "grid" }, { href: "/admin/sales", label: "Sales", icon: "sale" }] }}
     more={[{ href: "/admin/customers", label: "Customers", icon: "people" }, { href: "/staff", label: "Blog", icon: "pen" }, { href: "/admin/staff", label: "Team", icon: "team" }, { href: "/admin/activity", label: "Activity log", icon: "clock" }]}>{children}</Panel>;

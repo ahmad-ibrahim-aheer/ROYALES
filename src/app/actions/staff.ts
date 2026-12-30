@@ -1,9 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, posts } from "@/db";
-import { actionUser, type User } from "@/lib/auth";
+import { actionUser } from "@/lib/auth";
 import { changed } from "@/lib/changed";
 import { token } from "@/lib/crypto";
 import { UserError } from "@/lib/errors";
@@ -11,16 +11,13 @@ import { f, parse, safe } from "@/lib/form";
 import { slugify } from "@/lib/format";
 import { saveImage } from "@/lib/images";
 
-/** Staff can only touch their own posts. Admins can touch all. */
-const mine = (me: User, id: number) => and(eq(posts.id, id), me.role === "admin" ? undefined : eq(posts.authorId, me.id));
-
 export const savePost = safe(async (fd) => {
   const me = await actionUser("staff");
   const id = fd.get("id") ? f.id.parse(fd.get("id")) : undefined;
   const v = parse(z.object({ title: f.text("Title", 140), excerpt: f.optional("Short summary", 240), body: f.text("Post", 30_000), publish: z.enum(["0", "1"]) }), fd);
   const db = await getDb();
-  const [old] = id ? await db.select().from(posts).where(mine(me, id)) : [];
-  if (id && !old) throw new UserError("Post not found, or it belongs to someone else.");
+  const [old] = id ? await db.select().from(posts).where(eq(posts.id, id)) : [];
+  if (id && !old) throw new UserError("Post not found.");
   const imageId = await saveImage(fd.get("image"));
   const published = v.publish === "1";
   const values = {
@@ -41,8 +38,8 @@ export const savePost = safe(async (fd) => {
 });
 export const deletePost = safe(async (fd) => {
   const me = await actionUser("staff");
-  const [row] = await (await getDb()).delete(posts).where(mine(me, f.id.parse(fd.get("id")))).returning();
-  if (!row) throw new UserError("Post not found, or it belongs to someone else.");
+  const [row] = await (await getDb()).delete(posts).where(eq(posts.id, f.id.parse(fd.get("id")))).returning();
+  if (!row) throw new UserError("Post not found.");
   await changed(me, `Deleted post ${row.title}`);
   redirect("/staff");
 });

@@ -49,7 +49,13 @@ A cloth shop where the sun sets over the Badshahi Masjid while you scroll,<br>an
 - "Buy now", which goes straight to the checkout
 - checkout with cash on delivery, JazzCash or bank transfer, emails about the order, and a page to follow each order and to choose another way to pay
 
-**Staff** look after orders and write the blog in their own panel. They see the phone number and address on each order, so give this login only to people you trust.
+**Staff** look after the daily work in their own panel:
+- add, change, hide and delete items inside the categories the admin made, and run sales
+- confirm, ship and cancel orders, check transfers and write the blog
+- help customers: see their account, block it or make a password reset link
+- each customer shows who handles them. The first person to message them or to change their order is marked, and a colleague can take over
+
+They do not see revenue, graphs, the team, the activity log, categories or shop settings. They do see phone numbers, addresses and the total of a single order, so give this login only to people you trust.
 
 **Admins** run the whole shop:
 - add, change, hide and delete products, categories and sales
@@ -80,7 +86,7 @@ src
 ├── app
 │   ├── (shop)        home, shop, sale, item, cart, checkout, blog, account
 │   ├── (gate)        login, sign up, password reset, team login
-│   ├── (panel)       admin and blog staff
+│   ├── (panel)       admin and staff
 │   ├── actions       everything a form can do, checked on the server
 │   └── api           live updates, view counts, JazzCash answers
 ├── components        glass, sliding pill, gallery, silk, masjid, forms, charts
@@ -100,6 +106,7 @@ tests                 unit tests and browser tests
 | `categories`, `products`, `sales`, `images` | the shop |
 | `cart_items` | carts and items saved for later |
 | `likes`, `views`, `shares` | customer activity, used for the dashboard |
+| `customer_handlers` | which person of the team handles which customer |
 | `orders`, `order_items`, `order_emails`, `payments` | orders, their emails and JazzCash attempts |
 | `posts` | the blog |
 | `settings`, `audit_log` | shop settings and who changed what |

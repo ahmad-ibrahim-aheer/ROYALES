@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { totpCode } from "../../src/lib/crypto";
 import { customer, env, login, team } from "./help";
-test("staff only reach the blog panel, and posts cannot run code", async ({ browser, page }) => {
+test("staff do not reach revenue, categories, the team or settings, and posts cannot run code", async ({ browser, page }) => {
   const staff = await team(browser, "STAFF");
-  for (const u of ["/admin", "/admin/orders", "/admin/customers", "/admin/settings"]) { await staff.goto(u); await expect(staff).toHaveURL(/\/staff$/); }
+  for (const u of ["/admin", "/admin/orders", "/admin/categories", "/admin/staff", "/admin/activity", "/admin/settings"]) { await staff.goto(u); await expect(staff).toHaveURL(/\/staff$/); }
   await staff.goto("/staff/posts/new"); await staff.getByLabel("Title").fill("Test Post"); await staff.getByLabel("Post", { exact: true }).fill("## Hi\n\n<script>window.hacked=1</script><img src=x onerror=\"window.hacked=1\">\n\n[bad](javascript:window.hacked=1) **bold**");
   await staff.getByRole("button", { name: "Save draft" }).click(); await expect(staff.getByText("Draft saved.")).toBeVisible();
   expect((await page.goto("/blog/test-post"))!.status()).toBe(404);
@@ -11,6 +11,22 @@ test("staff only reach the blog panel, and posts cannot run code", async ({ brow
   await page.goto("/blog/test-post"); await expect(page.locator("strong", { hasText: "bold" })).toBeVisible();
   expect(await page.evaluate(() => (window as never as { hacked?: number }).hacked)).toBeUndefined(); expect(await page.locator("a[href^=javascript]").count()).toBe(0);
   staff.on("dialog", (d) => d.accept()); await staff.getByRole("button", { name: "Delete post" }).click(); await staff.waitForURL("**/staff"); expect((await page.goto("/blog/test-post"))!.status()).toBe(404);
+});
+test("staff add items and sales, but cannot use admin actions by changing a request", async ({ browser }) => {
+  const staff = await team(browser, "STAFF"), admin = await team(browser), me = await customer(browser, "Helped Person"); staff.on("dialog", (d) => d.accept());
+  await staff.goto("/admin/products"); await expect(staff.getByRole("link", { name: "Categories" })).toHaveCount(0); await staff.getByText("Add a product").click(); await staff.getByLabel("Name", { exact: true }).fill("Staff Cloth"); await staff.getByLabel("Price in rupees").fill("900"); await staff.getByLabel("Stock", { exact: true }).fill("2"); await staff.getByLabel("Category").selectOption({ index: 1 }); await staff.getByLabel("our tailors can stitch").uncheck(); await staff.getByRole("button", { name: "Add product" }).click(); await expect(staff.getByText("Product added.")).toBeVisible();
+  await staff.getByRole("link", { name: "Staff Cloth" }).click(); await expect(staff.getByText("Likes by area")).toHaveCount(0); await staff.getByRole("button", { name: "Delete product" }).click(); await staff.waitForURL("**/admin/products"); await expect(staff.getByRole("link", { name: "Staff Cloth" })).toHaveCount(0);
+  await staff.goto("/admin/sales"); await staff.getByLabel("Name").fill("Staff sale"); await staff.getByLabel("Discount in percent").fill("1"); await staff.getByRole("button", { name: "Add sale" }).click(); await expect(staff.getByText("Sale added.")).toBeVisible(); await staff.getByRole("row", { name: /Staff sale/ }).getByRole("button", { name: "Delete" }).click(); await expect(staff.getByRole("row", { name: /Staff sale/ })).toHaveCount(0);
+  await staff.goto("/admin/customers?q=helped"); await expect(staff.getByText("Order value")).toHaveCount(0); await staff.getByRole("link", { name: "Helped Person" }).click(); await staff.getByRole("button", { name: "I will handle this customer" }).click(); await expect(staff.getByText("You are handling this customer")).toBeVisible();
+  // putting the number of a team account into the form does not reach that account
+  await admin.goto("/admin/staff"); const other = await admin.getByRole("listitem").filter({ hasText: "Blog Writer" }).locator('input[name="id"]').first().inputValue(), reset = staff.locator("form", { has: staff.getByRole("button", { name: "Make password reset link" }) });
+  await reset.locator('input[name="id"]').evaluate((i: HTMLInputElement, v) => { i.value = v; }, other); await reset.getByRole("button").click(); await expect(staff.getByText("Account not found.")).toBeVisible();
+  await staff.reload(); const block = staff.locator("form", { has: staff.getByRole("button", { name: "Block", exact: true }) }); await block.locator('input[name="id"]').evaluate((i: HTMLInputElement, v) => { i.value = v; }, other); // its own account is refused in another way
+  await block.getByRole("button").click(); await expect(staff.getByText(/Account not found|cannot block your own/)).toBeVisible();
+  await admin.goto("/admin/categories"); const add = admin.locator("section").first(); await add.getByLabel("Name").fill("Staff One"); const waiting = admin.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"]); await add.getByRole("button").click(); const req = await waiting, h = req.headers();
+  const r = await staff.request.post("/admin/categories", { headers: { "next-action": h["next-action"], "content-type": h["content-type"], accept: h.accept, origin: "http://localhost:3100" }, data: req.postDataBuffer()!.toString().replace("Staff One", "Staff Two") }); expect(await r.text()).toContain("do not have access");
+  await admin.reload(); await expect(admin.getByRole("heading", { name: "Staff Two" })).toHaveCount(0); admin.on("dialog", (d) => d.accept()); await admin.locator("section", { has: admin.getByRole("heading", { name: "Staff One" }) }).getByRole("button", { name: "Delete" }).click(); await expect(admin.getByRole("heading", { name: "Staff One" })).toHaveCount(0);
+  await me.goto("/admin/products"); await expect(me).toHaveURL(/staff\/login$/);
 });
 test("customers cannot open panels or replay an admin action", async ({ browser }) => {
   const me = await customer(browser, "Curious Person"), admin = await team(browser);

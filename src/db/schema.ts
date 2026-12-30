@@ -32,6 +32,13 @@ export const users = pgTable("users", {
   createdAt: created(),
 }, (t) => [index("users_role_idx").on(t.role)]);
 
+/** Which person of the team looks after which customer. */
+export const customerHandlers = pgTable("customer_handlers", {
+  customerId: uuid("customer_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  staffId: uuid("staff_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  since: at("since").notNull().defaultNow(),
+});
+
 /** Logged-in devices. Only a hash of the cookie is stored. */
 export const sessions = pgTable("sessions", {
   id: text("id").primaryKey(),

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { startTransition, useActionState, useEffect, useId, useOptimistic, useRef, useState } from "react";
+import { handleCustomer } from "@/app/actions/orders";
 import { beginGateway, recordShare, toggleLike } from "@/app/actions/shop";
 import type { State } from "@/lib/errors";
 import { count } from "./counting";
@@ -154,6 +155,9 @@ export function ThemeSwitch({ value }: { value: string }) {
     </fieldset>
   );
 }
+
+/** Opens WhatsApp, and marks the customer as handled by this person unless somebody already does that. */
+export const ContactLink = ({ customer, href, children }: { customer: string; href: string; children: React.ReactNode }) => <a className="btn line" href={href} target="_blank" rel="noopener noreferrer" onClick={() => { const fd = new FormData(); fd.set("id", customer); fd.set("quiet", "on"); startTransition(async () => { await handleCustomer(null, fd); }); }}>{children}</a>;
 
 export type NavLink = { href: string; label: string; count?: number; icon?: IconName };
 export function NavLinks({ links, exact }: { links: NavLink[]; exact?: string }) {

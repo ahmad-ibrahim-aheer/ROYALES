@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { deletePost, savePost } from "@/app/actions/staff";
 import { ActionForm } from "@/components/client";
 import { Post } from "@/components/markdown";
@@ -8,8 +8,9 @@ import { Field } from "@/components/ui";
 import { getDb, posts } from "@/db";
 import { pageUser } from "@/lib/auth";
 export default async function Edit({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
-  const me = await pageUser("staff"), { id } = await params, n = Number(id);
-  const [p] = id !== "new" && Number.isSafeInteger(n) && n < 2 ** 31 ? await (await getDb()).select().from(posts).where(and(eq(posts.id, n), me.role === "admin" ? undefined : eq(posts.authorId, me.id))) : [];
+  await pageUser("staff");
+  const { id } = await params, n = Number(id);
+  const [p] = id !== "new" && Number.isSafeInteger(n) && n < 2 ** 31 ? await (await getDb()).select().from(posts).where(eq(posts.id, n)) : [];
   if (id !== "new" && !p) notFound();
   const { saved } = await searchParams;
   return <div className="stack-lg"><div className="row between"><h1>{p ? "Edit post" : "Write a post"}</h1>{p?.published && <Link href={`/blog/${p.slug}`}>See it on the blog</Link>}</div>

@@ -6,7 +6,7 @@ import { categories, getDb, products, sales } from "@/db";
 import { pageUser } from "@/lib/auth";
 import { day, isoDay } from "@/lib/format";
 export default async function Sales() {
-  await pageUser("admin");
+  await pageUser("staff");
   const db = await getDb(), now = new Date();
   const [rows, cats, items] = await Promise.all([db.select({ s: sales, c: categories.name, p: products.name }).from(sales).leftJoin(categories, eq(categories.id, sales.categoryId)).leftJoin(products, eq(products.id, sales.productId)).orderBy(desc(sales.id)), db.select().from(categories).orderBy(asc(categories.name)), db.select({ id: products.id, name: products.name }).from(products).orderBy(asc(products.name))]);
   const state = (s: typeof sales.$inferSelect) => !s.active ? ["Off", ""] : s.startsAt > now ? ["Starts later", ""] : s.endsAt <= now ? ["Ended", ""] : ["Running", "good"];

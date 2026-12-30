@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { categories, getDb, images, passwordResets, products, sales, sessions, users } from "@/db";
-import { actionUser } from "@/lib/auth";
+import { actionUser, type User } from "@/lib/auth";
 import { changed, siteUrl } from "@/lib/changed";
 import { hashPassword, sha256, token } from "@/lib/crypto";
 import { UserError } from "@/lib/errors";
@@ -13,11 +13,14 @@ import { saveImage } from "@/lib/images";
 import { getSettings, saveSettings } from "@/lib/settings";
 import { sendMail } from "@/lib/smtp";
 
+/* Staff look after products, sales and customers. Categories, the team and the settings are only for admins. */
+/** The accounts this person may change: staff only those of customers. */
+const theirs = (me: User, id: string) => and(eq(users.id, id), me.role === "admin" ? undefined : eq(users.role, "customer"));
 const list = (label: string, total: number, each: number) => f.optional(label, total).transform((s) => sizeList(s).join(",")).refine((s) => sizeList(s).every((x) => x.length <= each), `Each of the ${label.toLowerCase()} can have at most ${each} characters.`);
 const idOf = (fd: FormData) => (fd.get("id") ? f.id.parse(fd.get("id")) : undefined);
 
 export const saveProduct = safe(async (fd) => {
-  const me = await actionUser("admin");
+  const me = await actionUser("staff");
   const id = idOf(fd);
   const v = parse(z.object({
     name: f.text("Name", 100), description: f.optional("Description", 3000), price: f.int("Price", 1, 10_000_000),
@@ -42,7 +45,7 @@ export const saveProduct = safe(async (fd) => {
 });
 const photosOf = (p: { imageId: string | null; photos: string[] }) => [p.imageId, ...p.photos].filter((x) => x !== null);
 export const addPhoto = safe(async (fd) => {
-  const me = await actionUser("admin"), id = f.id.parse(fd.get("id")), db = await getDb();
+  const me = await actionUser("staff"), id = f.id.parse(fd.get("id")), db = await getDb();
   const [p] = await db.select().from(products).where(eq(products.id, id));
   if (!p) throw new UserError("Product not found.");
   if (photosOf(p).length >= 8) throw new UserError("An item can have 8 photos. Remove one first.");
@@ -54,14 +57,14 @@ export const addPhoto = safe(async (fd) => {
 });
 /** Chooses the photo that moves as silk on the page of the item. */
 export const setSilk = safe(async (fd) => {
-  const me = await actionUser("admin"), id = f.id.parse(fd.get("id")), photo = f.uuid.parse(fd.get("photo")), db = await getDb();
+  const me = await actionUser("staff"), id = f.id.parse(fd.get("id")), photo = f.uuid.parse(fd.get("photo")), db = await getDb();
   const [p] = await db.select().from(products).where(eq(products.id, id));
   if (!p || !photosOf(p).includes(photo)) throw new UserError("This photo is already removed.");
   await db.update(products).set({ silkId: photo }).where(eq(products.id, id));
   await changed(me, `Chose the silk picture of ${p.name}`);
 });
 export const removePhoto = safe(async (fd) => {
-  const me = await actionUser("admin"), id = f.id.parse(fd.get("id")), photo = f.uuid.parse(fd.get("photo")), db = await getDb();
+  const me = await actionUser("staff"), id = f.id.parse(fd.get("id")), photo = f.uuid.parse(fd.get("photo")), db = await getDb();
   const [p] = await db.select().from(products).where(eq(products.id, id));
   if (!p || !photosOf(p).includes(photo)) throw new UserError("This photo is already removed.");
   const [imageId = null, ...photos] = photosOf(p).filter((x) => x !== photo);
@@ -70,7 +73,7 @@ export const removePhoto = safe(async (fd) => {
   await changed(me, `Removed a photo from ${p.name}`);
 });
 export const deleteProduct = safe(async (fd) => {
-  const me = await actionUser("admin");
+  const me = await actionUser("staff");
   const [row] = await (await getDb()).delete(products).where(eq(products.id, f.id.parse(fd.get("id")))).returning();
   if (row) await changed(me, `Deleted product ${row.name}`);
   redirect("/admin/products");
@@ -101,7 +104,7 @@ export const deleteCategory = safe(async (fd) => {
 
 const dateOnly = (label: string) => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, `${label} is missing.`);
 export const saveSale = safe(async (fd) => {
-  const me = await actionUser("admin");
+  const me = await actionUser("staff");
   const v = parse(z.object({ name: f.text("Name", 80), percent: f.int("Discount", 1, 90), target: z.string().regex(/^(all|c:\d+|p:\d+)$/, "Choose what is on sale."), from: dateOnly("Start date"), to: dateOnly("End date") }), fd);
   const startsAt = new Date(`${v.from}T00:00:00+05:00`);
   const endsAt = new Date(new Date(`${v.to}T00:00:00+05:00`).getTime() + 24 * 3600_000); // the last day is included
@@ -115,13 +118,13 @@ export const saveSale = safe(async (fd) => {
   return { ok: "Sale added. Shop prices are updated." };
 });
 export const toggleSale = safe(async (fd) => {
-  const me = await actionUser("admin");
+  const me = await actionUser("staff");
   const active = fd.get("active") === "1";
   const [row] = await (await getDb()).update(sales).set({ active }).where(eq(sales.id, f.id.parse(fd.get("id")))).returning();
   if (row) await changed(me, `${active ? "Turned on" : "Turned off"} sale ${row.name}`);
 });
 export const deleteSale = safe(async (fd) => {
-  const me = await actionUser("admin");
+  const me = await actionUser("staff");
   const [row] = await (await getDb()).delete(sales).where(eq(sales.id, f.id.parse(fd.get("id")))).returning();
   if (row) await changed(me, `Deleted sale ${row.name}`);
 });
@@ -136,21 +139,21 @@ export const addStaff = safe(async (fd) => {
   return { ok: `${v.name} can now log in at /staff/login.` };
 });
 export const setDisabled = safe(async (fd) => {
-  const me = await actionUser("admin");
+  const me = await actionUser("staff");
   const v = parse(z.object({ id: f.uuid, disabled: z.enum(["0", "1"]) }), fd);
   if (v.id === me.id) throw new UserError("You cannot block your own account.");
   const db = await getDb();
-  const [row] = await db.update(users).set({ disabled: v.disabled === "1" }).where(eq(users.id, v.id)).returning();
+  const [row] = await db.update(users).set({ disabled: v.disabled === "1" }).where(theirs(me, v.id)).returning();
   if (!row) throw new UserError("Account not found.");
   await db.delete(sessions).where(eq(sessions.userId, v.id));
   await changed(me, `${row.disabled ? "Blocked" : "Unblocked"} ${row.role} ${row.name}`);
   return { ok: row.disabled ? "Account blocked and logged out." : "Account unblocked." };
 });
 export const makeResetLink = safe(async (fd) => {
-  const me = await actionUser("admin");
+  const me = await actionUser("staff");
   const id = f.uuid.parse(fd.get("id"));
   const db = await getDb();
-  const [user] = await db.select().from(users).where(eq(users.id, id));
+  const [user] = await db.select().from(users).where(theirs(me, id));
   if (!user) throw new UserError("Account not found.");
   const value = token();
   await db.delete(passwordResets).where(eq(passwordResets.userId, id));
