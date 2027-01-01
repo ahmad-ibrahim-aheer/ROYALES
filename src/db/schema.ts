@@ -124,7 +124,9 @@ export const sales = pgTable("sales", {
 
 export const cartItems = pgTable("cart_items", {
   id: serial("id").primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** The customer, or the visitor (a hash of their cookie) who has not logged in yet. */
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+  guestId: text("guest_id"),
   productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
   size: text("size").notNull().default(""),
   colour: text("colour").notNull().default(""),
@@ -134,7 +136,7 @@ export const cartItems = pgTable("cart_items", {
   qty: integer("qty").notNull().default(1),
   saved: boolean("saved").notNull().default(false),
   createdAt: created(),
-}, (t) => [uniqueIndex("cart_items_choice").on(t.userId, t.productId, t.size, t.colour, t.material, t.tailor)]);
+}, (t) => [uniqueIndex("cart_items_choice").on(t.userId, t.productId, t.size, t.colour, t.material, t.tailor), uniqueIndex("cart_items_guest_choice").on(t.guestId, t.productId, t.size, t.colour, t.material, t.tailor), check("cart_items_owner", sql`(${t.userId} is null) <> (${t.guestId} is null)`)]);
 
 export const likes = pgTable("likes", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),

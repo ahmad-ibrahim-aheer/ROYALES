@@ -49,7 +49,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         <p style={{ whiteSpace: "pre-line" }}>{p.description}</p>
         {state === "Pre-order" && <p className="msg">This item is not in stock yet. Order it now, and we tell you the expected date before we confirm.</p>}
         {state !== "Sold out" && <ActionForm action={addToCart} className="form" submit="Add to cart" extra="Buy now">
-          <input type="hidden" name="productId" value={p.id} /><input type="hidden" name="next" value={`/p/${p.slug}`} />
+          <input type="hidden" name="productId" value={p.id} />
           <Choices colours={colourList(p.colours)} materials={sizeList(p.materials)} sizes={p.stitch && !tailors.length ? [] : sizes} tailors={tailors.length ? tailors : undefined} stitching={Number(shop.stitching)} price={p.final} max={p.preorder ? 20 : Math.min(20, p.stock)} />
         </ActionForm>}
         <div className="row">{shop.whatsapp && <a className="btn line" href={whatsapp(shop.whatsapp, `Hello, I want to order ${p.name} for ${rs(p.final)}. ${url}`)} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" size={20} />Order on WhatsApp</a>}</div>

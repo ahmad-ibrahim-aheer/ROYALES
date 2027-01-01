@@ -11,7 +11,7 @@ async function visit(page: Page, urls: string[]) {
   expect(bad).toEqual([]);
 }
 test("shop and account pages work on phone and desktop", async ({ page }) => {
-  await visit(page, ["/", "/shop", "/shop?q=silk", "/shop?category=festive-cloth&sort=low", "/sale", "/p/festive-shine", "/p/everyday-plain", "/shop?colour=blue", "/track", "/policies/privacy", "/policies/returns", "/login", "/signup", "/staff/login", "/reset/x"]);
+  await visit(page, ["/", "/shop", "/shop?q=silk", "/shop?category=festive-cloth&sort=low", "/sale", "/p/festive-shine", "/p/everyday-plain", "/shop?colour=blue", "/track", "/policies/privacy", "/policies/returns", "/sargodha-store", "/unstitched-suits", "/wash-and-wear", "/cotton-suits?sort=low", "/cart", "/login", "/signup", "/staff/login", "/reset/x"]);
   await page.goto("/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await page.waitForURL("**/account");
   await visit(page, ["/account", "/account/orders", "/account/likes", "/account/history", "/account/shares", "/account/profile", "/cart"]);
 });
@@ -36,11 +36,18 @@ test("security headers are set and no stylesheet uses a gradient", async ({ requ
 });
 test("search engines get titles, one address per page, product facts and a sitemap", async ({ page, request }) => {
   const canonical = () => page.locator("link[rel=canonical]").getAttribute("href"), base = "http://localhost:3100", facts = async () => (await page.locator("script[type='application/ld+json']").allTextContents()).map((x) => JSON.parse(x));
-  await page.goto("/"); await expect(page).toHaveTitle("Royale | Men's wear and unstitched cloth in Pakistan"); await expect(page.locator("meta[name=google-site-verification]")).toHaveCount(1); expect((await facts())[0]["@graph"][0].alternateName).toContain("The Royales");
+  await page.goto("/"); await expect(page).toHaveTitle("Royale | Unstitched suits and shalwar qameez for men"); await expect(page.locator("meta[name=google-site-verification]")).toHaveCount(1); expect((await facts())[0]["@graph"][0].alternateName).toContain("The Royales");
   await page.goto("/shop?category=winter-cloth&sort=low"); await expect(page).toHaveTitle("Winter cloth for men in Pakistan | Royale"); expect(await canonical()).toBe(`${base}/shop?category=winter-cloth`);
   await page.goto("/shop?q=silk"); await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", "noindex");
   await page.goto("/p/everyday-plain?s=abc"); expect(await canonical()).toBe(`${base}/p/everyday-plain`); expect((await facts())[0][0]).toMatchObject({ "@type": "Product", offers: { price: 4590, priceCurrency: "PKR", availability: "https://schema.org/InStock" } });
   const map = await (await request.get("/sitemap.xml")).text(); for (const x of ["/shop?category=winter-cloth", "/p/festive-shine"]) expect(map).toContain(`<loc>${base}${x}</loc>`); expect(map).not.toContain("/admin"); expect(map).not.toContain("/blog"); expect((await request.get("/blog")).status()).toBe(404);
+  for (const x of ["/unstitched-suits", "/cotton-suits", "/winter-collection", "/sargodha-store"]) expect(map).toContain(`<loc>${base}${x}</loc>`); expect(map).not.toContain("/wash-and-wear"); // it has no items yet
+  await page.goto("/wash-and-wear"); await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", "noindex"); await page.goto("/cotton-suits"); await expect(page.getByRole("link", { name: "Everyday Plain" })).toBeVisible(); await expect(page.getByRole("link", { name: "Winter Warm" })).toHaveCount(0);
+  await page.goto("/sargodha-store"); expect((await facts()).flat()[0]).toMatchObject({ "@type": ["ClothingStore", "OnlineStore"], address: { addressLocality: "Sargodha", addressCountry: "PK" } });
+  // every public page has one main heading and its own title, description and address
+  const titles = new Set<string>(), about = new Set<string>(), paths = [...map.matchAll(/<loc>([^<]+)/g)].map((m) => m[1]);
+  for (const url of paths) { await page.goto(url); expect(await page.locator("h1").count(), url).toBe(1); expect(await canonical(), url).toBe(url === `${base}/` ? base : url); titles.add(await page.title()); about.add((await page.locator("meta[name=description]").getAttribute("content"))!); }
+  expect(titles.size).toBe(paths.length); expect(about.size).toBe(paths.length);
   expect(await (await request.get("/robots.txt")).text()).toContain(`Sitemap: ${base}/sitemap.xml`);
 });
 test("the pill in a bar can be slid to another item", async ({ page }) => {

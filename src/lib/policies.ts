@@ -20,14 +20,14 @@ We contact you on WhatsApp or by phone to confirm your order. We send cash on de
 
 ## Time
 
-Orders usually arrive ${s.deliveryTime} after you confirm. Stitched clothes and pre-orders take longer. We tell you the expected date when we contact you.
+In Sargodha orders usually arrive ${s.localDeliveryTime} after you confirm, and in the rest of Pakistan ${s.deliveryTime}. Stitched clothes and pre-orders take longer. We tell you the expected date when we contact you.
 
 ## Tracking
 
 When your order is on its way, you get an email. You can follow it any time on the [tracking page](/track) with your order number and mobile number.` },
     returns: { title: "Returns and exchange", about: `How to return or exchange an item you bought from ${name}`, body: `## Wrong or damaged items
 
-If you get a wrong or damaged item, send us a photo on WhatsApp as soon as you can. We exchange it or give your money back, and we pay for the delivery.
+If you get a wrong or damaged item, send us a photo on WhatsApp as soon as you can. We exchange it or give your money back, and we pay for the delivery. This also counts when the cloth is not the colour you ordered.
 
 ## Change of mind
 
@@ -54,7 +54,7 @@ We do not sell your data. Only these get the part they need: the courier who bri
 
 ## Cookies
 
-We use cookies to keep you logged in and to remember your theme. ${counters ? `We also use ${counters} to count visits and to see which items and ads work. They set their own cookies and get the pages you open in the shop and the items and total of an order, but not your name, phone number or address. They are off when your browser asks sites not to track you.` : "We do not use cookies for ads."}
+We use cookies to keep you logged in and to remember your cart and your theme. ${counters ? `We also use ${counters} to count visits and to see which items and ads work. They set their own cookies and get the pages you open in the shop and the items and total of an order, but not your name, phone number or address. They are off when your browser asks sites not to track you.` : "We do not use cookies for ads."}
 
 ## Your choices
 

@@ -1,9 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { createHmac } from "node:crypto";
-import { customer, team } from "./help";
-test("visitor is asked to log in, then comes back to the item", async ({ page }) => {
-  await page.goto("/p/festive-shine"); await page.getByText("Satin", { exact: true }).click(); await page.getByRole("button", { name: "Add to cart" }).click();
-  await expect(page).toHaveURL(/login\?next=%2Fp%2Ffestive-shine/);
+import { customer, env, login, team } from "./help";
+test("a visitor fills a cart, logs in to check out and keeps the cart", async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage(), add = async () => { await page.goto("/p/festive-shine"); await page.getByText("Satin", { exact: true }).click(); await page.getByRole("button", { name: "Add to cart" }).click(); await expect(page.getByText("Added to your cart.")).toBeVisible(); };
+  await page.goto("/cart"); await expect(page.getByText("Your cart is empty.")).toBeVisible(); await add(); await page.goto("/cart"); await page.getByLabel("Quantity of Festive Shine").selectOption("2"); await expect(page.locator(".total")).toContainText("Rs 25,000");
+  const other = await (await browser.newContext()).newPage(); await other.goto("/cart"); await expect(other.getByText("Your cart is empty.")).toBeVisible();
+  await page.getByRole("link", { name: "Check out" }).click(); await expect(page).toHaveURL(/login\?next=%2Fcheckout/); await expect(page.getByText("Your cart is kept.")).toBeVisible();
+  await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await page.waitForURL("**/checkout"); await expect(page.locator(".sum")).toContainText("2 × Festive Shine"); await expect(page.getByRole("button", { name: /Place order/ })).toBeVisible();
+  // the cart is in the account now, and no longer in the browser
+  await page.context().clearCookies(); await page.goto("/cart"); await expect(page.getByText("Your cart is empty.")).toBeVisible();
+  // one item in both carts becomes one line
+  await add(); await page.goto("/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await page.waitForURL("**/account"); await page.goto("/cart"); await expect(page.getByLabel("Quantity of Festive Shine")).toHaveValue("2"); await page.getByRole("button", { name: "Remove" }).click(); await expect(page.getByText("Your cart is empty.")).toBeVisible();
 });
 test("customer likes, shares, history, cart, JazzCash transfer and analytics", async ({ browser }) => {
   const me = await customer(browser, "Rabia Test"), admin = await team(browser);

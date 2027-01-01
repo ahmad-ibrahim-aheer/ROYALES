@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, gt, ne } from "drizzle-orm";
 import { auditLog, getDb, sessions, users } from "@/db";
+import { keepCart } from "./cart-owner";
 import { sha256, token } from "./crypto";
 import { UserError } from "./errors";
 
@@ -22,6 +23,7 @@ export async function startSession(user: { id: string; role: Role }) {
   await endSession();
   await db.insert(sessions).values({ id: sha256(value), userId: user.id, expiresAt, device: ((await headers()).get("user-agent") ?? "").slice(0, 200) });
   (await cookies()).set(COOKIE, value, { httpOnly: true, secure, sameSite: "lax", path: "/", expires: expiresAt });
+  await keepCart(user.id);
 }
 export async function endSession() {
   const jar = await cookies();

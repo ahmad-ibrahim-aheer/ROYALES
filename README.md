@@ -6,7 +6,7 @@
 
 A cloth shop where the sun sets over the Badshahi Masjid while you scroll,<br>and every cloth can be seen from all sides.
 
-**[Visit the shop](https://royale-amber.vercel.app)** · **[Meet the owner](https://github.com/ahmad-ibrahim-aheer)** · **[Instagram](https://www.instagram.com/the_royales.4)**
+**[Visit the shop](https://royales.vercel.app)** · **[Meet the owner](https://github.com/ahmad-ibrahim-aheer)** · **[Instagram](https://www.instagram.com/the_royales.4)**
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-111?logo=nextdotjs) ![React](https://img.shields.io/badge/React-19-111?logo=react) ![TypeScript](https://img.shields.io/badge/TypeScript-111?logo=typescript) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-111?logo=postgresql) ![three.js](https://img.shields.io/badge/three.js-111?logo=threedotjs)
 
@@ -40,11 +40,11 @@ A cloth shop where the sun sets over the Badshahi Masjid while you scroll,<br>an
 
 ## What everyone can do
 
-**Visitors** look around, search by word or colour, filter by category, read reviews, order on WhatsApp and track an order with its number.
+**Visitors** look around, search by word or colour, filter by category, read reviews, fill a cart, order on WhatsApp and track an order with its number.
 
 **Customers** also get:
 - cloth in the colour and material they choose, unstitched or stitched by a tailor of the shop
-- a cart, with items saved for later
+- a cart that moves to the account at login, with items saved for later. An account is only needed to confirm an order
 - likes, browsing history and shared links with visit counts
 - "Buy now", which goes straight to the checkout
 - checkout with cash on delivery, JazzCash or bank transfer, emails about the order, and a page to follow each order and to choose another way to pay
@@ -105,7 +105,7 @@ tests                 unit tests and browser tests
 |---|---|
 | `users`, `sessions` | everyone who can log in, and their logged-in devices |
 | `categories`, `products`, `sales`, `images` | the shop |
-| `cart_items` | carts and items saved for later |
+| `cart_items` | carts of customers and visitors, and items saved for later |
 | `likes`, `views`, `shares` | customer activity, used for the dashboard |
 | `customer_handlers` | which person of the team handles which customer |
 | `orders`, `order_items`, `order_emails`, `payments` | orders, their emails and JazzCash attempts |
@@ -147,7 +147,7 @@ With fewer than 5 reviews the home page shows simple cards, and with none it hid
 
 ## Found on Google
 
-- `/sitemap.xml` lists every visible item and category by itself. `/robots.txt` keeps carts, accounts and panels out of search.
+- `/sitemap.xml` lists every visible item and category by itself, the page for Sargodha, and the cloth pages (`src/lib/collections.ts`) that have items. `/robots.txt` keeps carts, accounts and panels out of search.
 - Titles and descriptions come from what you write in the admin panel, so write the name, materials and description of each item the way customers would search for them.
 - Items, prices and stock are also sent as product data (`src/lib/seo.ts`). Google shows items with real photos better.
 

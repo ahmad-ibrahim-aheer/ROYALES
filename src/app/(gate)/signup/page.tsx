@@ -6,7 +6,7 @@ import { getUser, safeNext } from "@/lib/auth";
 export const metadata = { title: "Create an account", robots: { index: false } };
 export default async function SignUp({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safeNext((await searchParams).next, "/account");
-  if (await getUser()) redirect("/account");
+  if (await getUser()) redirect(next);
   return <div className="auth">
     <h1 className="sr">Create an account</h1>
     <ActionForm action={signUp} submit="Create account"><input type="hidden" name="next" value={next} />

@@ -3,7 +3,8 @@ import { updateCart } from "@/app/actions/shop";
 import { Window } from "@/components/art";
 import { ActionForm, AutoSelect } from "@/components/client";
 import { Empty, Price } from "@/components/ui";
-import { pageUser } from "@/lib/auth";
+import { getUser } from "@/lib/auth";
+import { cartOwner } from "@/lib/cart-owner";
 import { choiceText } from "@/lib/choice";
 import { colourList, rs } from "@/lib/format";
 import { getCart } from "@/lib/mine";
@@ -26,14 +27,14 @@ const Line = ({ i }: { i: Item }) => (
   </li>
 );
 export default async function CartPage() {
-  const user = await pageUser("customer", "/cart");
-  const [cart, s] = await Promise.all([getCart(user.id), getSettings()]);
+  const user = await getUser(), owner = await cartOwner(user);
+  const [cart, s] = await Promise.all([owner ? getCart(owner) : { items: [], saved: [], subtotal: 0, ready: false }, getSettings()]);
   const ship = shippingFor(cart.subtotal, s), left = Number(s.freeShippingOver) - cart.subtotal;
   return <div className="wrap page stack-lg"><h1>Your cart</h1>
     {cart.items.length ? <div className="cols"><ul className="lines">{cart.items.map((i) => <Line key={i.line} i={i} />)}</ul>
       <aside className="box stack"><div className="sum nums"><div><span>Items</span><span>{rs(cart.subtotal)}</span></div><div><span>Delivery</span><span>{ship ? rs(ship) : "Free"}</span></div><div className="total"><span>Total</span><span>{rs(cart.subtotal + ship)}</span></div></div>
         {ship > 0 && left > 0 && <p className="small muted">Add {rs(left)} more for free delivery.</p>}
-        {cart.ready ? <Link className="btn" href="/checkout">Check out</Link> : <p className="msg bad">Fix the marked items before you check out.</p>}</aside></div>
+        {cart.ready ? <><Link className="btn" href="/checkout">Check out</Link>{!user && <p className="small muted">Next you log in or create an account. Your cart is kept, and you can follow your order there.</p>}</> : <p className="msg bad">Fix the marked items before you check out.</p>}</aside></div>
       : <Empty text="Your cart is empty." href="/shop" action="Find something you like" />}
     {cart.saved.length > 0 && <section><div className="head"><h2>Saved for later</h2></div><ul className="lines">{cart.saved.map((i) => <Line key={i.line} i={i} />)}</ul></section>}
   </div>;

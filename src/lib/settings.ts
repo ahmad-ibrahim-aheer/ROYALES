@@ -20,7 +20,8 @@ export const defaults = {
   /** Used in the policies and in emails. */
   businessName: "Royale",
   businessAddress: "",
-  deliveryTime: "3 to 7 working days",
+  deliveryTime: "in 2 to 4 days",
+  localDeliveryTime: "the same day or the next day",
   returnDays: "7",
   /** Google Analytics and Meta Pixel. Empty means off. */
   gaId: "",

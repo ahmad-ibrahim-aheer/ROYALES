@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { cartItems, getDb, likes, orders, products, shares, users, views } from "@/db";
-import { actionUser, getUser } from "@/lib/auth";
+import { actionUser, clientIp, getUser } from "@/lib/auth";
+import { cartOwner, newGuest, oneLine, ownedBy } from "@/lib/cart-owner";
 import { listProducts } from "@/lib/catalog";
 import { choiceProblem } from "@/lib/choice";
 import { siteUrl } from "@/lib/changed";
@@ -40,32 +41,34 @@ export async function toggleLike(productId: number): Promise<{ liked: boolean } 
 
 /** Adds an item. "Buy now" (extra) goes on to the checkout, and does not add again what is already in the cart. */
 export const addToCart = safe(async (fd) => {
-  const v = parse(z.object({ productId: f.id, size: f.optional("Size", 20), colour: f.optional("Colour", 30), material: f.optional("Material", 40), stitched: z.string().optional(), tailor: f.optional("Tailor", 60), qty: f.int("Quantity", 1, 20), next: z.string().default("/shop"), extra: z.string().optional() }), fd);
-  const user = await getUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent(v.next)}`);
+  const v = parse(z.object({ productId: f.id, size: f.optional("Size", 20), colour: f.optional("Colour", 30), material: f.optional("Material", 40), stitched: z.string().optional(), tailor: f.optional("Tailor", 60), qty: f.int("Quantity", 1, 20), extra: z.string().optional() }), fd);
+  if (!(await allow("cart", await clientIp(), 600, 3600))) throw new UserError("Too many changes in a short time. Try again later.");
   const p = await visible(v.productId);
   const db = await getDb();
   const { colour, material } = v, sewn = v.stitched === "yes";
   const choice = { colour, material, size: p.stitch && !sewn ? "" : v.size, tailor: sewn ? v.tailor : "" };
   const problem = choiceProblem(p, choice, await getSettings()) ?? (sewn && !v.tailor ? "Choose a tailor." : undefined);
   if (problem) throw new UserError(problem);
-  const mine = await db.select().from(cartItems).where(and(eq(cartItems.userId, user.id), eq(cartItems.productId, p.id), eq(cartItems.saved, false)));
+  // A visitor fills a cart without an account. They log in when they check out.
+  const owner = (await cartOwner(await getUser())) ?? (await newGuest());
+  const mine = await db.select().from(cartItems).where(and(ownedBy(owner), eq(cartItems.productId, p.id), eq(cartItems.saved, false)));
   const have = mine.reduce((n, i) => n + i.qty, 0), same = mine.find((i) => i.size === choice.size && i.colour === colour && i.material === material && i.tailor === choice.tailor)?.qty ?? 0;
   const add = v.extra ? Math.max(0, v.qty - same) : v.qty;
   if (!p.preorder && p.stock < have + add) throw new UserError(p.stock === 0 ? "This item is sold out." : `Only ${p.stock} in stock${have ? `, and ${have} in your cart already` : ""}.`);
   const qty = Math.min(20, same + add);
-  await db.insert(cartItems).values({ userId: user.id, productId: p.id, ...choice, qty })
-    .onConflictDoUpdate({ target: [cartItems.userId, cartItems.productId, cartItems.size, cartItems.colour, cartItems.material, cartItems.tailor], set: { qty, saved: false } });
+  await db.insert(cartItems).values({ ...owner, productId: p.id, ...choice, qty })
+    .onConflictDoUpdate({ target: oneLine(owner), set: { qty, saved: false } });
   revalidatePath("/", "layout");
   if (v.extra) redirect("/checkout");
   return { ok: stockState(p) === "Pre-order" ? "Added to your cart as a pre-order." : "Added to your cart.", hit: { event: "add_to_cart", value: p.final * v.qty, items: [{ id: p.id, name: p.name, qty: v.qty }] } };
 });
 
 export const updateCart = safe(async (fd) => {
-  const user = await actionUser();
+  const owner = await cartOwner(await getUser());
+  if (!owner) throw new UserError("This item is not in your cart any more.");
   const v = parse(z.object({ line: f.id, do: z.enum(["qty", "save", "back", "remove"]), qty: z.coerce.number().int().min(1).max(20).default(1) }), fd);
   const db = await getDb();
-  const mine = and(eq(cartItems.userId, user.id), eq(cartItems.id, v.line));
+  const mine = and(ownedBy(owner), eq(cartItems.id, v.line));
   if (v.do === "remove") await db.delete(cartItems).where(mine);
   else if (v.do === "qty") {
     const [line] = await db.select().from(cartItems).where(mine);

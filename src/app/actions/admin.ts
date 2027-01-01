@@ -171,7 +171,7 @@ export const saveShopSettings = safe(async (fd) => {
     instagram: f.optional("Instagram", 60).transform((s) => s.replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/^@/, "").replace(/[/?].*$/, "")).pipe(z.string().regex(/^[\w.]*$/, "Enter only the Instagram name, like the_royales.4.")), whatsapp: phone, contactPhone: phone, contactEmail: z.union([z.literal(""), f.email], "Enter a valid email address."),
     jazzcashNumber: phone, jazzcashTitle: f.optional("Account name", 80),
     bankName: f.optional("Bank", 60), bankTitle: f.optional("Account name", 80), bankAccount: f.optional("Account number", 40).transform((s) => s.replace(/\s/g, "").toUpperCase()).pipe(z.string().regex(/^[A-Z0-9-]*$/, "Enter the account number or IBAN with letters and numbers only.")),
-    businessName: f.text("Business name", 60), businessAddress: f.optional("Business address", 200), deliveryTime: f.text("Delivery time", 60), returnDays: f.int("Days to return", 0, 90).transform(String),
+    businessName: f.text("Business name", 60), businessAddress: f.optional("Business address", 200), deliveryTime: f.text("Delivery time", 60), localDeliveryTime: f.text("Delivery time in Sargodha", 60), returnDays: f.int("Days to return", 0, 90).transform(String),
     gaId: f.optional("Google Analytics ID", 20).transform((s) => s.toUpperCase()).pipe(z.string().regex(/^(G-[A-Z0-9]{4,16})?$/, "A Google Analytics ID looks like G-AB12CD34EF.")), pixelId: f.optional("Meta Pixel ID", 20).pipe(z.string().regex(/^(\d{8,20})?$/, "A Meta Pixel ID has only numbers.")),
   }), fd);
   await saveSettings(v);

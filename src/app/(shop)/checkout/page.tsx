@@ -13,7 +13,7 @@ import { getSettings, shippingFor } from "@/lib/settings";
 export const metadata = { title: "Check out", robots: { index: false } };
 export default async function Checkout() {
   const user = await pageUser("customer", "/checkout");
-  const [cart, s] = await Promise.all([getCart(user.id), getSettings()]);
+  const [cart, s] = await Promise.all([getCart({ userId: user.id }), getSettings()]);
   if (!cart.ready) redirect("/cart");
   const ship = shippingFor(cart.subtotal, s), total = cart.subtotal + ship;
   return <div className="wrap page stack-lg"><Count hit={{ event: "begin_checkout", value: total, items: cart.items.map((i) => ({ id: i.id, name: i.name, qty: i.qty })) }} /><h1>Check out</h1><div className="cols">

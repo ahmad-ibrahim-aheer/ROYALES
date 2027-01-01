@@ -78,6 +78,13 @@
       "when": 1798816906179,
       "tag": "0010_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798818899763,
+      "tag": "0011_guest_cart",
+      "breakpoints": true
     }
   ]
 }
