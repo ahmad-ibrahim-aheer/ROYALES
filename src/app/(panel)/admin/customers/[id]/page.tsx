@@ -22,7 +22,7 @@ export default async function Customer({ params }: { params: Promise<{ id: strin
     db.select({ ...p, qty: cartItems.qty, saved: cartItems.saved }).from(cartItems).innerJoin(products, eq(products.id, cartItems.productId)).where(eq(cartItems.userId, u.id))]);
   return <div className="stack-lg"><div className="stack" style={{ gap: ".4rem" }}><Link className="small" href="/admin/customers">All customers</Link><h1>{u.name}</h1><p className="muted">{u.email}, {u.phone || "no phone"}, {u.city}. Joined {day(u.createdAt)}.</p></div>
     <Handler customerId={u.id} me={me} />
-    <AccountActions id={u.id} name={u.name} disabled={u.disabled} />
+    <AccountActions id={u.id} name={u.name} disabled={u.disabled} remove={admin} />
     <section className="box stack"><h2>Orders</h2>{o.length ? <div className="scroll"><table><tbody>{o.map((x) => <tr key={x.id}><td><Link href={`/${me.role}/orders/${x.id}`}>{x.publicId}</Link></td><td>{day(x.createdAt)}</td><td><Status s={x.status} /></td>{admin && <td className="r">{rs(x.total)}</td>}</tr>)}</tbody></table></div> : <p className="muted">No orders yet.</p>}</section>
     <div className="duo"><List title="Likes" rows={l.map((x) => ({ ...x, note: day(x.at) }))} /><List title="Browsing history" rows={v.map((x) => ({ ...x, note: dayTime(x.at) }))} /><List title="Shares" rows={s.map((x) => ({ ...x, note: `${x.channel}, ${x.visits} visits` }))} /><List title="Cart" rows={c.map((x) => ({ ...x, note: x.saved ? "Saved for later" : `Quantity ${x.qty}` }))} /></div></div>;
 }

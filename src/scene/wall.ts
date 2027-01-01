@@ -64,7 +64,7 @@ export function startWall(box: HTMLElement, canvas: HTMLCanvasElement, labels: H
   const used = new Map<string, HTMLElement>(), wide = new Map<HTMLElement, number>();
   function write(el: HTMLElement, r: Review) {
     const [small, open] = el.children as unknown as HTMLElement[], text = (p: HTMLElement, i: number, s: string) => { p.children[i].textContent = s; };
-    for (const part of [small, open]) (part.children[0] as HTMLElement).style.setProperty("--n", `${r.rating}`);
+    for (const part of [small, open]) { const stars = part.children[0] as HTMLElement; stars.style.setProperty("--n", `${r.rating}`); stars.style.display = r.rating ? "" : "none"; }
     text(small, 1, r.name); text(open, 1, r.name); text(open, 2, r.text); text(open, 3, r.product); const words = open.children[2] as HTMLElement; words.lang = r.language; words.dir = r.language === "ur" ? "rtl" : "ltr"; wide.delete(el);
   }
   /** Text is never bent. It only moves, grows and fades with its brick. */

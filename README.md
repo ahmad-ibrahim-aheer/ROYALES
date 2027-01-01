@@ -63,7 +63,9 @@ They do not see revenue, graphs, the team, the activity log, categories or shop 
 - set the colours and materials of each cloth, the tailors and the tailoring price
 - confirm, ship and cancel orders, add tracking numbers, and check transfers
 - see views, likes, orders and order value, by time and by city
-- manage customers, staff and shop settings, and read who changed what
+- add, block and remove customers and staff. Finished orders stay in the records, and somebody with an open order cannot be removed
+- change the delivery price and turn each way to pay on or off, like cash on delivery, in **Settings > Delivery and payment**
+- change the other shop settings, and read who changed what
 
 A change in a panel reaches open pages by itself within about 15 seconds.
 

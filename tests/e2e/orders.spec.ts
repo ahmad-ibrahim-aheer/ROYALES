@@ -33,7 +33,7 @@ test("a colour can be typed or picked in the search", async ({ page }) => {
   }
 });
 test("policies are linked in the shop, the profile and the team settings", async ({ page, request }) => {
-  await page.goto("/shop"); await page.locator("footer").getByRole("link", { name: "Returns and exchange" }).click(); await expect(page.getByRole("heading", { level: 1, name: "Returns and exchange" })).toBeVisible();
+  await page.goto("/shop"); await page.getByText("Help and policies").click(); await page.locator("footer").getByRole("link", { name: "Returns and exchange" }).click(); await expect(page.getByRole("heading", { level: 1, name: "Returns and exchange" })).toBeVisible();
   for (const x of ["shipping", "returns", "privacy", "terms"]) expect((await request.get(`/policies/${x}`)).status()).toBe(200); expect((await request.get("/policies/none")).status()).toBe(404);
   await page.goto("/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await page.waitForURL("**/account"); await page.goto("/account/profile"); await expect(page.getByRole("navigation", { name: "Privacy and policies" }).getByRole("link")).toHaveCount(4);
 });
@@ -50,4 +50,17 @@ test("photos come in small sizes for phones", async ({ browser, request }) => {
   const src = (await admin.locator(".photos img").first().getAttribute("src"))!, size = async (x: string) => { const r = await request.get(src + x); expect(r.headers()["content-type"]).toBe("image/webp"); return (await r.body()).length; }, full = await size("");
   expect(await size("?w=480")).toBeLessThan(full); expect(await size("?w=481")).toBe(full);
   admin.on("dialog", (d) => d.accept()); await admin.locator(".photos li").first().getByRole("button", { name: "Remove" }).click(); await expect(admin.locator(".photos li")).toHaveCount(0);
+});
+test("the admin changes the delivery price and turns cash on delivery off and on", async ({ browser }) => {
+  const admin = await team(browser), me = await customer(browser, "Paying Person"), cash = admin.getByLabel("Cash on delivery"), number = admin.getByLabel("JazzCash number");
+  const save = async (answer: string | RegExp) => { await admin.getByRole("button", { name: "Save settings" }).click(); await expect(admin.getByText(answer)).toBeVisible(); };
+  await admin.goto("/admin/settings"); const fee = await admin.getByLabel("Delivery fee in rupees").inputValue(), free = await admin.getByLabel("Free delivery from").inputValue(), old = await number.inputValue();
+  await me.goto("/p/everyday-plain"); await me.getByText("Cotton", { exact: true }).click(); await me.getByRole("button", { name: "Buy now" }).click(); await me.waitForURL("**/checkout"); const late = await me.context().newPage(); await late.goto("/checkout"); await late.getByLabel("Address").fill("House 5, Street 9, Cantt");
+  await cash.uncheck(); await admin.getByLabel("JazzCash online").uncheck(); await number.fill(""); await save("Customers need a way to pay");
+  await admin.goto("/admin/settings"); await expect(cash).toBeChecked(); await cash.uncheck(); await number.fill("0300 1112223"); await save("The shop is updated");
+  await late.getByRole("radio", { name: "Cash on delivery" }).check(); await late.getByRole("button", { name: /Place order/ }).click(); await expect(late.getByText("This way to pay is not available now")).toBeVisible(); // a page from before the change
+  await admin.reload(); await expect(cash).not.toBeChecked(); await admin.getByLabel("Delivery fee in rupees").fill("375"); await admin.getByLabel("Free delivery from").fill("0"); await save("The shop is updated");
+  await me.goto("/checkout"); await expect(me.getByRole("radio", { name: "Cash on delivery" })).toHaveCount(0); await expect(me.getByRole("radio", { name: "JazzCash transfer" })).toBeChecked(); await expect(me.getByLabel("Order summary").getByText("Rs 375")).toBeVisible();
+  await me.goto("/p/everyday-plain"); await expect(me.getByText("Cash on delivery")).toHaveCount(0);
+  await admin.reload(); await cash.check(); await number.fill(old); await admin.getByLabel("Delivery fee in rupees").fill(fee); await admin.getByLabel("Free delivery from").fill(free); await save("The shop is updated"); await me.goto("/checkout"); await expect(me.getByRole("radio", { name: "Cash on delivery" })).toBeChecked();
 });

@@ -38,8 +38,8 @@ export async function OrderDesk({ me, base, param }: { me: User; base: string; p
   return <div className="stack-lg"><div className="stack" style={{ gap: ".5rem" }}><Link className="small" href={base}>All orders</Link><h1>Order {o.publicId}</h1><div className="row"><Status s={o.status} /><Status s={o.paymentStatus} /><span className="muted">{dayTime(o.createdAt)}</span></div></div>
     <div className="cols"><div className="stack-lg">
       {o.status === "cancelled" && o.paymentStatus === "paid" && <p className="msg bad">This order is cancelled but it was paid. Return {rs(o.total)} to the customer.</p>}
-      <section className="stack"><h2>Customer</h2><Handler customerId={o.userId} me={me} /><p><Link href={`/admin/customers/${o.userId}`}>{o.name}</Link>, {o.phone}{o.email && `, ${o.email}`}</p><p>{o.address}, {o.city}</p>{o.note && <p className="muted">Note: {o.note}</p>}
-        <div><ContactLink customer={o.userId} href={whatsapp(o.phone, whatsappText(o, s))}>Message on WhatsApp</ContactLink></div></section>
+      <section className="stack"><h2>Customer</h2>{o.userId ? <Handler customerId={o.userId} me={me} /> : <p className="muted">The account of this customer was removed.</p>}<p>{o.userId ? <Link href={`/admin/customers/${o.userId}`}>{o.name}</Link> : o.name}, {o.phone}{o.email && `, ${o.email}`}</p><p>{o.address}, {o.city}</p>{o.note && <p className="muted">Note: {o.note}</p>}
+        {o.userId && <div><ContactLink customer={o.userId} href={whatsapp(o.phone, whatsappText(o, s))}>Message on WhatsApp</ContactLink></div>}</section>
       <section className="stack"><h2>Next step</h2>
         {o.status === "confirmed" && o.paymentMethod !== "cod" && o.paymentStatus !== "paid" && <p className="msg">This order is not paid yet. Check the payment before you send it.</p>}
         {steps.map((x) => <ActionForm key={x} action={setOrderStatus} submit={verb[x]} kind={`btn ${x === "cancelled" ? "line" : ""}`} confirm={x === "cancelled" ? "Cancel this order? The items go back into stock." : undefined}>{hidden}<input type="hidden" name="to" value={x} />

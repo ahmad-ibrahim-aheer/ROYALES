@@ -10,12 +10,11 @@ import { PageFade } from "@/components/motion";
 import { SearchBox } from "@/components/search";
 import { canUse, getUser, homeFor } from "@/lib/auth";
 import { shopColours } from "@/lib/catalog";
-import { collections } from "@/lib/collections";
 import { groupOf, groups, type Group } from "@/lib/colours";
 import { whatsapp } from "@/lib/format";
 import { cartOwner } from "@/lib/cart-owner";
 import { cartCount } from "@/lib/mine";
-import { policyLinks } from "@/lib/policies";
+import { policyLinks } from "@/lib/policy-links";
 import { getSettings } from "@/lib/settings";
 
 const foot = [{ href: "/shop", label: "Shop", icon: "shirt" }, { href: "/sale", label: "Sale", icon: "sale" }, { href: "/account/orders", label: "Your orders", icon: "box" }] as const;
@@ -40,9 +39,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     </div></header>
     <main id="main"><PageFade>{children}</PageFade></main>
     <footer className="foot"><div className="wrap">
-      <div className="stack" style={{ gap: ".75rem" }}><Logo height={18} /><p className="small muted">{[s.businessAddress, "Sargodha, Punjab, Pakistan", s.contactPhone, s.contactEmail].filter(Boolean).join(", ")}</p><p className="small muted">Cash on delivery. In Sargodha {s.localDeliveryTime}, elsewhere {s.deliveryTime}.</p>
-        <ul className="row small policies">{[...collections.map((c) => [`/${c.slug}`, c.label]), ["/sargodha-store", "Royale in Sargodha"]].map(([href, label]) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul>
-        <ul className="row small policies">{[["/track", "Track your order"], ...policyLinks.map(([slug, label]) => [`/policies/${slug}`, label])].map(([href, label]) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul></div>
+      <div className="stack" style={{ gap: ".75rem" }}><Logo height={18} /><p className="small muted">{[s.businessAddress, "Sargodha, Punjab, Pakistan", s.contactPhone, s.contactEmail].filter(Boolean).join(", ")}</p><p className="small muted">{s.payCod && "Cash on delivery. "}In Sargodha {s.localDeliveryTime}, elsewhere {s.deliveryTime}.</p>
+        <details className="small help"><summary>Help and policies</summary><ul className="row policies">{[["/track", "Track your order"], ["/sargodha-store", "Royale in Sargodha"], ...policyLinks.map(([slug, label]) => [`/policies/${slug}`, label])].map(([href, label]) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul></details></div>
       <nav aria-label="Footer">{foot.map((l) => <Link key={l.href} href={l.href}><span className="glass"><Icon name={l.icon} size={22} /></span>{l.label}</Link>)}
         {s.instagram && <a href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noopener noreferrer"><span className="glass"><Icon name="instagram" size={22} /></span>Instagram</a>}
         {chat && <a href={chat} target="_blank" rel="noopener noreferrer"><span className="glass"><Icon name="whatsapp" size={22} /></span>WhatsApp</a>}</nav>

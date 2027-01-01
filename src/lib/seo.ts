@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { Product } from "./catalog";
 import { siteUrl } from "./changed";
 import { rs, sizeList } from "./format";
+import { payText } from "./pay";
 import type { Settings } from "./settings";
 
 /** What an item is, in the words people search for. */
@@ -41,9 +42,9 @@ export function productData(p: Product, reviews: { n: number; average: number })
 /** The shop itself for Google, the same on every page that names it. */
 export const shopData = (s: Settings) => ({
   "@type": ["ClothingStore", "OnlineStore"], "@id": `${siteUrl()}/#shop`, name: "Royale", alternateName: ["The Royale", "The Royales", "Royales"], url: `${siteUrl()}/`, logo: `${siteUrl()}/brand/icon-512.png`, image: `${siteUrl()}/brand/icon-512.png`,
-  description: `Unstitched suits and shalwar qameez cloth for men, with tailoring. Cash on delivery. Delivery in Sargodha ${s.localDeliveryTime}, and in the rest of Pakistan ${s.deliveryTime}.`,
+  description: `Unstitched suits and shalwar qameez cloth for men, with tailoring. ${s.payCod && "Cash on delivery. "}Delivery in Sargodha ${s.localDeliveryTime}, and in the rest of Pakistan ${s.deliveryTime}.`,
   address: { "@type": "PostalAddress", ...(s.businessAddress && { streetAddress: s.businessAddress }), addressLocality: "Sargodha", addressRegion: "Punjab", addressCountry: "PK" },
-  areaServed: [{ "@type": "City", name: "Sargodha" }, { "@type": "State", name: "Punjab" }, { "@type": "Country", name: "Pakistan" }], currenciesAccepted: "PKR", paymentAccepted: `Cash on delivery, JazzCash${s.bankAccount && ", bank transfer"}`,
+  areaServed: [{ "@type": "City", name: "Sargodha" }, { "@type": "State", name: "Punjab" }, { "@type": "Country", name: "Pakistan" }], currenciesAccepted: "PKR", paymentAccepted: payText(s),
   ...(s.instagram && { sameAs: [`https://www.instagram.com/${s.instagram}`] }), ...(s.whatsapp && { telephone: `+92${s.whatsapp.slice(1)}` }),
 });
 export const trail = (...steps: [string, string][]) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: steps.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: siteUrl() + path })) });

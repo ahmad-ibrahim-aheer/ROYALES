@@ -19,6 +19,7 @@ import { getUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/changed";
 import { itemReviews, myReview, received } from "@/lib/reviews";
 import { token } from "@/lib/crypto";
+import { inAdvance } from "@/lib/pay";
 import { getSettings } from "@/lib/settings";
 import { likedIds } from "@/lib/mine";
 import { productData, productMeta } from "@/lib/seo";
@@ -53,7 +54,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <Choices colours={colourList(p.colours)} materials={sizeList(p.materials)} sizes={p.stitch && !tailors.length ? [] : sizes} tailors={tailors.length ? tailors : undefined} stitching={Number(shop.stitching)} price={p.final} max={p.preorder ? 20 : Math.min(20, p.stock)} />
         </ActionForm>}
         <div className="row">{shop.whatsapp && <a className="btn line" href={whatsapp(shop.whatsapp, `Hello, I want to order ${p.name} for ${rs(p.final)}. ${url}`)} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" size={20} />Order on WhatsApp</a>}</div>
-        <ul className="terms small"><li><strong>Cash on delivery</strong> all over Pakistan</li><li><strong>Pay in advance</strong> with JazzCash{shop.bankAccount && " or bank transfer"}</li><li><strong>Delivery</strong> {rs(Number(shop.shipping))}{free > 0 && `, free from ${rs(free)}`}, {shop.deliveryTime}</li><li><Link href="/policies/returns">Returns and exchange</Link></li></ul>
+        <ul className="terms small">{shop.payCod && <li><strong>Cash on delivery</strong> all over Pakistan</li>}{inAdvance(shop) && <li><strong>Pay in advance</strong> with {inAdvance(shop)}</li>}<li><strong>Delivery</strong> {rs(Number(shop.shipping))}{free > 0 && `, free from ${rs(free)}`}, {shop.deliveryTime}</li><li><Link href="/policies/returns">Returns and exchange</Link></li></ul>
         <p className="small muted">The real colour can look a little different from the pictures, because of the light and your screen.</p>
         <div><LikeButton id={p.id} liked={liked.has(p.id)} count={p.likes} big /></div>
         <ShareRow productId={p.id} name={p.name} url={url} codes={[token(8), token(8), token(8)]} />

@@ -11,6 +11,7 @@ import { categories, getDb, orderItems, orders, products, reviews } from "@/db";
 import { pageUser } from "@/lib/auth";
 import { isVisible } from "@/lib/catalog";
 import { dayTime, isTransfer, rs, statusLabel, whatsapp } from "@/lib/format";
+import { payWays } from "@/lib/pay";
 import { getSettings } from "@/lib/settings";
 export default async function Order({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string; pay?: string }> }) {
   const { id } = await params, q = await searchParams, user = await pageUser("customer", `/account/orders/${id}`), db = await getDb();
@@ -34,7 +35,7 @@ export default async function Order({ params, searchParams }: { params: Promise<
           : <p className="msg">The shop has not added its {bank ? "bank account" : "JazzCash number"} yet. Do not send money. We will contact you on {o.phone}.</p>}</section>}
       {o.paymentStatus === "submitted" && <p className="msg">We are checking transaction {o.transferId}. This page updates when it is confirmed.</p>}
       {o.status !== "cancelled" && o.paymentStatus === "unpaid" && o.paymentMethod === "jazzcash_gateway" && <section className="stack"><h2>Pay {rs(o.total)}</h2><PayOnline order={o.publicId} /></section>}
-      {open && ["pending", "confirmed"].includes(o.status) && <details className="box" open={!!q.pay}><summary className="label" style={{ cursor: "pointer" }}>Choose another way to pay</summary><div style={{ marginTop: "1.25rem" }}><ActionForm action={changePayment} submit="Change payment" kind="btn line"><input type="hidden" name="order" value={o.publicId} /><PayWays now={o.paymentMethod} bank={!!s.bankAccount} /></ActionForm></div></details>}
+      {open && ["pending", "confirmed"].includes(o.status) && payWays(s).some((w) => w !== o.paymentMethod) && <details className="box" open={!!q.pay}><summary className="label" style={{ cursor: "pointer" }}>Choose another way to pay</summary><div style={{ marginTop: "1.25rem" }}><ActionForm action={changePayment} submit="Change payment" kind="btn line"><input type="hidden" name="order" value={o.publicId} /><PayWays now={o.paymentMethod} s={s} /></ActionForm></div></details>}
       <section className="stack" style={{ gap: ".3rem" }}><h2>Delivery</h2><p>{o.name}, {o.phone}</p><p>{o.address}, {o.city}</p>{o.note && <p className="muted">{o.note}</p>}<p className="muted">{statusLabel[o.paymentMethod]}</p></section>
       {o.status === "pending" && open && <ActionForm action={cancelMyOrder} submit="Cancel this order" kind="btn line sm" confirm="Cancel this order?"><input type="hidden" name="order" value={o.publicId} /></ActionForm>}
     </div><OrderSum o={o} items={items} /></div></div>;

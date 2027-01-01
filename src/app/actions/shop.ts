@@ -13,9 +13,10 @@ import { siteUrl } from "@/lib/changed";
 import { moveOrder, placeOrder } from "@/lib/checkout";
 import { UserError } from "@/lib/errors";
 import { f, parse, parseAsync, safe } from "@/lib/form";
-import { gatewayConfig, startPayment } from "@/lib/jazzcash";
+import { startPayment } from "@/lib/jazzcash";
 import { mailOrder } from "@/lib/order-mail";
 import { allow } from "@/lib/rate";
+import { payWays } from "@/lib/pay";
 import { getSettings } from "@/lib/settings";
 import { isTransfer, statusLabel, stockState } from "@/lib/format";
 
@@ -80,7 +81,7 @@ export const updateCart = safe(async (fd) => {
   revalidatePath("/", "layout");
 });
 
-const payWay = z.enum(["cod", "jazzcash_transfer", "jazzcash_gateway", "bank_transfer"], "Choose how you want to pay.").refine(async (m) => m !== "bank_transfer" || !!(await getSettings()).bankAccount, "Bank transfer is not set up yet. Choose another way to pay.").refine((m) => m !== "jazzcash_gateway" || !!gatewayConfig(), "JazzCash online payment is not set up yet. Choose another way to pay.");
+const payWay = z.enum(["cod", "jazzcash_transfer", "jazzcash_gateway", "bank_transfer"], "Choose how you want to pay.").refine(async (m) => payWays(await getSettings()).includes(m), "This way to pay is not available now. Reload the page and choose another one.");
 export const checkOut = safe(async (fd) => {
   const user = await actionUser();
   const v = await parseAsync(z.object({
@@ -139,7 +140,7 @@ export async function beginGateway(publicId: string) {
   fd.set("order", String(publicId));
   const order = await myOrder(fd);
   if (order.paymentMethod !== "jazzcash_gateway" || order.paymentStatus !== "unpaid" || order.status === "cancelled") return null;
-  if (!(await allow("pay", order.userId, 15, 3600))) return null;
+  if (!(await allow("pay", String(order.userId), 15, 3600))) return null;
   return startPayment(await getDb(), order, `${siteUrl()}/api/payments/jazzcash`);
 }
 

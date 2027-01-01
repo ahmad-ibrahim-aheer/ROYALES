@@ -12,7 +12,8 @@ import { moveOrder, placeOrder } from "@/lib/checkout";
 import { groupOf, groups, inFront, matching } from "@/lib/colours";
 import { claim, handlerOf } from "@/lib/handler";
 import { letter, whatsappText } from "@/lib/letters";
-import { policy, policyLinks } from "@/lib/policies";
+import { policy } from "@/lib/policies";
+import { policyLinks } from "@/lib/policy-links";
 import { defaults } from "@/lib/settings";
 import { deliver, type Mail } from "@/lib/smtp";
 

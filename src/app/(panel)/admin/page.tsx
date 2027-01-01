@@ -25,7 +25,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   ].filter((x) => !!x).slice(0, 2);
   return <div className="stack-lg" style={{ gap: "1.5rem" }}>
     <div className="row between"><h1>Hello, {me.name.split(" ")[0]}!</h1><div className="row"><Link className="btn line" href="/admin/products?add=1"><Icon name="plus" size={18} /> Add product</Link><Link className="btn" href="/"><Icon name="globe" size={18} /> Open shop</Link></div></div>
-    {!s.jazzcashNumber && <p className="note"><Icon name="bell" /> Add your JazzCash number so customers can pay you by transfer.<Link className="btn line sm" href="/admin/settings">Add number</Link></p>}
+    {s.payJazzcash && !s.jazzcashNumber && <p className="note"><Icon name="bell" /> Add your JazzCash number so customers can pay you by transfer.<Link className="btn line sm" href="/admin/settings">Add number</Link></p>}
     <div className="dash"><div className="stagger">
       <section><div className="sec"><h2>Overview{city && ` in ${city}`}</h2><Liquid className="seg" label="Dates">{ranges.map(([d, l]) => <Link key={d} href={url(d, city)} scroll={false} aria-current={d === days ? "true" : undefined}>{l}</Link>)}</Liquid></div>
         <dl className="four">{([["Item views", num(t.views), t.views, b.views], ["Likes", num(t.likes), t.likes, b.likes], ["Orders", num(t.orders), t.orders, b.orders], ["Views that become orders", `${rate(t)}%`, rate(t), rate(b)]] as const).map(([l, v, now, was]) => <div key={l}><dt>{l}</dt><dd className="v"><Roll text={v} /><Move now={now} was={was} /></dd><dd className="muted">{l.startsWith("Views") ? `${was}%` : num(was)} in the {span} before</dd></div>)}</dl></section>

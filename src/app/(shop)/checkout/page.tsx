@@ -24,7 +24,7 @@ export default async function Checkout() {
       <Field label="Email" name="email" type="email" defaultValue={user.email} hint="We send the confirmation of your order here." autoComplete="email" required /><CityField value={user.city} /><Field label="Full address" name="address" defaultValue={user.address} hint="House, street and area." autoComplete="street-address" required minLength={10} />
       <Field label="Note for the rider (optional)" name="note" maxLength={300} />
       <h2>Payment</h2>
-      <PayWays bank={!!s.bankAccount} />
+      <PayWays s={s} />
       <p className="small muted">We contact you on WhatsApp or by phone to confirm the order before we send it. By ordering you agree to our <Link href="/policies/terms">terms</Link>, <Link href="/policies/returns">returns</Link> and <Link href="/policies/privacy">privacy policy</Link>.</p>
     </ActionForm>
     <aside className="box sum nums" aria-label="Order summary"><h2>Order summary</h2>{cart.items.map((i) => <SumLine key={i.line} name={i.name} qty={i.qty} price={i.final} stitching={i.stitching} choice={choiceText(i)} preorder={i.stock < i.wanted} />)}<div><span>Delivery</span><span>{ship ? rs(ship) : "Free"}</span></div><div className="total"><span>Total</span><span>{rs(total)}</span></div></aside>

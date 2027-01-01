@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { listCategories, listProducts } from "@/lib/catalog";
 import { siteUrl } from "@/lib/changed";
 import { collections } from "@/lib/collections";
-import { policyLinks } from "@/lib/policies";
+import { policyLinks } from "@/lib/policy-links";
 
 // New items must show up without a new build.
 export const dynamic = "force-dynamic";

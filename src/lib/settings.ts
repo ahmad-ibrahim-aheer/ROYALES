@@ -12,6 +12,11 @@ export const defaults = {
   whatsapp: "03086772082",
   contactPhone: "",
   contactEmail: "",
+  /** Ways to pay: "1" is on, empty is off. */
+  payCod: "1",
+  payJazzcash: "1",
+  payBank: "1",
+  payOnline: "1",
   jazzcashNumber: "",
   jazzcashTitle: "",
   bankName: "",

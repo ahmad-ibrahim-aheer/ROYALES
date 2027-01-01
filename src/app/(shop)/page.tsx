@@ -9,9 +9,11 @@ import { listProducts, listShelves } from "@/lib/catalog";
 import { siteUrl } from "@/lib/changed";
 import { collections } from "@/lib/collections";
 import { shopData } from "@/lib/seo";
+import { shopNotes } from "@/lib/notes";
 import { wallReviews } from "@/lib/reviews";
 import { plural, rs, sizeList } from "@/lib/format";
 import { likedIds } from "@/lib/mine";
+import { payText } from "@/lib/pay";
 import { getSettings } from "@/lib/settings";
 
 export const metadata = { alternates: { canonical: "/" } };
@@ -30,8 +32,8 @@ export default async function Home() {
         <div className="stack"><p>Royale, also called The Royale, is a shop in Sargodha for men’s unstitched suits. Choose cloth for a shalwar qameez (shalwar kameez) by colour and material, for weddings, Eid, the office or every day.</p><p>We deliver in <Link href="/sargodha-store">Sargodha</Link> {s.localDeliveryTime}, and to Lahore, Faisalabad, Rawalpindi, Multan and the rest of Pakistan {s.deliveryTime}.</p><ul className="row">{collections.map((c) => <li key={c.slug}><Link className="btn line sm" href={`/${c.slug}`}>{c.label}</Link></li>)}</ul></div>
         <dl className="stack"><div><dt>How much is delivery?</dt><dd>{rs(Number(s.shipping))}{Number(s.freeShippingOver) > 0 && `, and free from ${rs(Number(s.freeShippingOver))}`}.</dd></div>
           {sizeList(s.tailors).length > 0 && <div><dt>Can you stitch the cloth?</dt><dd>Yes. Pick a size and a tailor on the page of the cloth, for {rs(Number(s.stitching))} a piece.</dd></div>}
-          <div><dt>How can I pay?</dt><dd>With cash on delivery{s.bankAccount ? ", JazzCash or bank transfer" : " or JazzCash"}.</dd></div></dl></div></section>
+          <div><dt>How can I pay?</dt><dd>With {payText(s)}.</dd></div></dl></div></section>
     </div>
-    {reviews.length > 0 && <section className="say"><div className="wrap"><div className="head"><h2 className="big">What our customers say</h2></div></div><ReviewWall reviews={reviews} /></section>}
+    <section className="say"><div className="wrap"><div className="head"><h2 className="big">{reviews.length ? "What our customers say" : "Why shop with Royale"}</h2></div></div><ReviewWall reviews={reviews.length < 5 ? [...reviews, ...shopNotes(s)] : reviews} /></section>
   </div>;
 }

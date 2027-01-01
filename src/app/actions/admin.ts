@@ -1,8 +1,8 @@
 "use server";
 import { redirect } from "next/navigation";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne, notExists } from "drizzle-orm";
 import { z } from "zod";
-import { categories, getDb, images, passwordResets, products, sales, sessions, users } from "@/db";
+import { categories, getDb, images, orders, passwordResets, products, sales, sessions, users } from "@/db";
 import { actionUser, type User } from "@/lib/auth";
 import { changed, siteUrl } from "@/lib/changed";
 import { hashPassword, sha256, token } from "@/lib/crypto";
@@ -10,6 +10,7 @@ import { UserError } from "@/lib/errors";
 import { f, parse, safe } from "@/lib/form";
 import { colourList, rs, sizeList, slugify } from "@/lib/format";
 import { saveImage } from "@/lib/images";
+import { canPay } from "@/lib/pay";
 import { getSettings, saveSettings } from "@/lib/settings";
 import { sendMail } from "@/lib/smtp";
 
@@ -129,6 +130,24 @@ export const deleteSale = safe(async (fd) => {
   if (row) await changed(me, `Deleted sale ${row.name}`);
 });
 
+export const addCustomer = safe(async (fd) => {
+  const me = await actionUser("admin");
+  const { password, ...rest } = parse(z.object({ name: f.text("Name", 80), email: f.email, phone: f.phone, city: f.city, password: f.password }), fd);
+  const [row] = await (await getDb()).insert(users).values({ ...rest, passwordHash: await hashPassword(password) }).onConflictDoNothing().returning();
+  if (!row) throw new UserError("This email already has an account.");
+  await changed(me, `Added customer ${row.name}`);
+  return { ok: `${row.name} can now log in at /login.` };
+});
+/** Removes an account for good. Finished orders stay, without the account. Open orders must be finished first. */
+export const removeAccount = safe(async (fd) => {
+  const me = await actionUser("admin"), id = f.uuid.parse(fd.get("id"));
+  if (id === me.id) throw new UserError("You cannot remove your own account.");
+  const db = await getDb(), open = db.select({ id: orders.id }).from(orders).where(and(eq(orders.userId, id), inArray(orders.status, ["pending", "confirmed", "shipped"])));
+  const [row] = await db.delete(users).where(and(eq(users.id, id), notExists(open))).returning();
+  if (!row) throw new UserError((await open).length ? "This person has an open order. Deliver or cancel it first, or block the account." : "Account not found.");
+  await changed(me, `Removed ${row.role} ${row.name}`);
+  if (row.role === "customer") redirect("/admin/customers");
+});
 export const addStaff = safe(async (fd) => {
   const me = await actionUser("admin");
   const v = parse(z.object({ name: f.text("Name", 80), email: f.email, role: z.enum(["staff", "admin"]), password: f.password }), fd);
@@ -162,6 +181,7 @@ export const makeResetLink = safe(async (fd) => {
   return { ok: "Send this link to the person privately. It works once, for 1 hour.", link: `${siteUrl()}/reset/${value}` };
 });
 
+const onOff = f.check.transform((on) => (on ? "1" : ""));
 const money = (label: string) => f.int(label, 0, 1_000_000).transform(String);
 export const saveShopSettings = safe(async (fd) => {
   const me = await actionUser("admin");
@@ -169,11 +189,12 @@ export const saveShopSettings = safe(async (fd) => {
   const v = parse(z.object({
     announcement: f.optional("Announcement", 140), shipping: money("Delivery fee"), freeShippingOver: money("Free delivery amount"), stitching: money("Tailoring price"), tailors: list("Tailors", 600, 60),
     instagram: f.optional("Instagram", 60).transform((s) => s.replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/^@/, "").replace(/[/?].*$/, "")).pipe(z.string().regex(/^[\w.]*$/, "Enter only the Instagram name, like the_royales.4.")), whatsapp: phone, contactPhone: phone, contactEmail: z.union([z.literal(""), f.email], "Enter a valid email address."),
-    jazzcashNumber: phone, jazzcashTitle: f.optional("Account name", 80),
+    payCod: onOff, payJazzcash: onOff, payBank: onOff, payOnline: onOff, jazzcashNumber: phone, jazzcashTitle: f.optional("Account name", 80),
     bankName: f.optional("Bank", 60), bankTitle: f.optional("Account name", 80), bankAccount: f.optional("Account number", 40).transform((s) => s.replace(/\s/g, "").toUpperCase()).pipe(z.string().regex(/^[A-Z0-9-]*$/, "Enter the account number or IBAN with letters and numbers only.")),
     businessName: f.text("Business name", 60), businessAddress: f.optional("Business address", 200), deliveryTime: f.text("Delivery time", 60), localDeliveryTime: f.text("Delivery time in Sargodha", 60), returnDays: f.int("Days to return", 0, 90).transform(String),
     gaId: f.optional("Google Analytics ID", 20).transform((s) => s.toUpperCase()).pipe(z.string().regex(/^(G-[A-Z0-9]{4,16})?$/, "A Google Analytics ID looks like G-AB12CD34EF.")), pixelId: f.optional("Meta Pixel ID", 20).pipe(z.string().regex(/^(\d{8,20})?$/, "A Meta Pixel ID has only numbers.")),
   }), fd);
+  if (!canPay({ ...(await getSettings()), ...v })) throw new UserError("Customers need a way to pay. Turn on cash on delivery, or add a JazzCash number or a bank account and turn it on.");
   await saveSettings(v);
   await changed(me, `Changed shop settings${v.jazzcashNumber ? ` (JazzCash number ends in ${v.jazzcashNumber.slice(-4)})` : ""}`);
   return { ok: "Saved. The shop is updated." };

@@ -1,7 +1,7 @@
 import { rs } from "./format";
+import { inAdvance, payText } from "./pay";
 import type { Settings } from "./settings";
 
-export const policyLinks = [["shipping", "Shipping"], ["returns", "Returns and exchange"], ["privacy", "Privacy policy"], ["terms", "Terms"]] as const;
 /** The policies of the shop, written from its settings, so that fees and days are always the ones in use. */
 export function policy(slug: string, s: Settings) {
   const free = Number(s.freeShippingOver), days = Number(s.returnDays), name = s.businessName;
@@ -16,7 +16,7 @@ Delivery costs ${rs(Number(s.shipping))}${free ? `, and is free for orders from 
 
 ## Before we send it
 
-We contact you on WhatsApp or by phone to confirm your order. We send cash on delivery orders only after you confirm. Orders with JazzCash or bank transfer are sent after the payment has arrived.
+We contact you on WhatsApp or by phone to confirm your order. ${s.payCod && "We send cash on delivery orders only after you confirm."}${inAdvance(s) && ` Orders with ${inAdvance(s)} are sent after the payment has arrived.`}
 
 ## Time
 
@@ -71,7 +71,7 @@ Your order is a request to buy. It is accepted when we confirm it. We can cancel
 
 ## Prices and payment
 
-Prices are in Pakistani rupees. The delivery fee and tailoring are shown before you order. You can pay with cash on delivery or in advance.
+Prices are in Pakistani rupees. The delivery fee and tailoring are shown before you order. You can pay with ${payText(s)}.
 
 ## Pre-orders
 

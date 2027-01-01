@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Product } from "@/lib/catalog";
 import { cities, plural, rs, statusLabel, stockState } from "@/lib/format";
-import { policyLinks } from "@/lib/policies";
+import { policyLinks } from "@/lib/policy-links";
 import { Window } from "./art";
 import { ViewTransition } from "react";
 import { LikeButton, PasswordInput } from "./client";

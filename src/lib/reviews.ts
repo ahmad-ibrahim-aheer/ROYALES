@@ -3,7 +3,7 @@ import { and, avg, count, desc, eq } from "drizzle-orm";
 import { categories, getDb, orderItems, orders, products, reviews } from "@/db";
 import { isVisible } from "./catalog";
 
-export type Review = { id: number; name: string; rating: number; text: string; language: string; product: string; slug: string };
+export type Review = { id: number; name: string; rating: number; text: string; language: string; product: string; slug: string; /** Where a note of the shop leads, instead of an item. */ href?: string };
 /** Reviews for the wall on the home page, the newest first and with every rating. Made-up ones are only used while building the site. */
 export async function wallReviews(): Promise<Review[]> {
   // shortcut: the newest 60, more would make the page heavy

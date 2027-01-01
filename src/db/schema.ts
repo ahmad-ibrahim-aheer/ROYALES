@@ -164,7 +164,8 @@ export const shares = pgTable("shares", {
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
   publicId: text("public_id").notNull().unique(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  /** Empty after the account was removed. The order keeps its own name, phone and address. */
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   status: orderStatus("status").notNull().default("pending"),
   paymentMethod: payMethod("payment_method").notNull(),
   paymentStatus: payStatus("payment_status").notNull().default("unpaid"),

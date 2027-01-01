@@ -28,7 +28,7 @@ export const setOrderStatus = safe(async (fd) => {
   const [o] = await db.select().from(orders).where(eq(orders.id, v.id));
   if (v.to === "confirmed" && o?.paymentMethod === "cod" && !v.spoken) throw new UserError("Contact the customer first, then tick the box.");
   const order = await moveOrder(db, v.id, v.to, v.to === "shipped" ? { courier: v.courier, trackingNumber: v.trackingNumber } : {});
-  await claim(db, order.userId, me.id);
+  if (order.userId) await claim(db, order.userId, me.id);
   await changed(me, `Order ${order.publicId}: ${statusLabel[order.status]} to ${statusLabel[v.to]}`);
   after(() => mailOrder(v.id));
   return { ok: `Order is now ${statusLabel[v.to].toLowerCase()}.` };
@@ -46,7 +46,7 @@ export const checkTransfer = safe(async (fd) => {
   const [order] = await (await getDb()).update(orders).set({ paymentStatus: v.result })
     .where(and(eq(orders.id, v.id), inArray(orders.paymentMethod, ["jazzcash_transfer", "bank_transfer"]), eq(orders.paymentStatus, "submitted"))).returning();
   if (!order) throw new UserError("There is no payment to check on this order.");
-  await claim(await getDb(), order.userId, me.id);
+  if (order.userId) await claim(await getDb(), order.userId, me.id);
   await changed(me, `Order ${order.publicId}: transfer ${order.transferId} marked ${statusLabel[v.result].toLowerCase()}`);
   return { ok: v.result === "paid" ? "Payment confirmed." : "Marked as not found. The customer can send the ID again." };
 });

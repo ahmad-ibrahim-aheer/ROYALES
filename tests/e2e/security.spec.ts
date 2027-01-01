@@ -54,4 +54,19 @@ test("reset link, blocking and two-step login", async ({ browser, page }) => {
   await again.goto("/staff/login"); await login(again, "second@royale.test", "second-pass-123"); await expect(again.getByLabel("Code from your authenticator app")).toBeVisible();
   await again.getByLabel("Code from your authenticator app").fill(totpCode(secret, Math.floor(Date.now() / 30000))); await again.getByRole("button", { name: "Log in" }).click(); await again.waitForURL("**/staff/orders");
   await row.getByRole("button", { name: "Block", exact: true }).click(); await expect(row.getByText("Blocked", { exact: true })).toBeVisible(); await again.goto("/staff"); await expect(again).toHaveURL(/staff\/login/);
+  await row.getByRole("button", { name: "Remove" }).click(); await expect(row).toHaveCount(0); await expect(admin.getByRole("listitem").filter({ hasText: "You" }).getByRole("button", { name: "Remove" })).toHaveCount(0);
+});
+test("the admin adds and removes a customer, and the order stays in the records", async ({ browser }) => {
+  const admin = await team(browser), staff = await team(browser, "STAFF"), me = await (await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "10.9.9.9" } })).newPage(); admin.on("dialog", (d) => d.accept());
+  const add = async () => { await admin.goto("/admin/customers"); await admin.getByText("Add a customer").click(); await admin.getByLabel("Name", { exact: true }).fill("Added Person"); await admin.getByLabel("Email").fill("added@example.com"); await admin.getByLabel("Mobile number").fill("0300 7654321"); await admin.getByLabel("City", { exact: true }).selectOption("Lahore"); await admin.getByLabel("First password").fill("first-pass-123"); await admin.getByRole("button", { name: "Add customer" }).click(); };
+  await add(); await expect(admin.getByText("Added Person can now log in")).toBeVisible(); await add(); await expect(admin.getByText("already has an account")).toBeVisible();
+  await me.goto("/p/everyday-plain"); await me.getByText("Cotton", { exact: true }).click(); await me.getByRole("button", { name: "Buy now" }).click(); await me.waitForURL(/login/); await login(me, "added@example.com", "first-pass-123"); await me.waitForURL("**/checkout");
+  await me.getByLabel("Address").fill("House 5, Street 9, Cantt"); await me.getByRole("button", { name: /Place order/ }).click(); await me.waitForURL(/orders\/RY/); const number = me.url().match(/RY-\w+/)![0];
+  await staff.goto("/admin/customers"); await expect(staff.getByText("Add a customer")).toHaveCount(0); await staff.getByRole("link", { name: "Added Person" }).click(); await expect(staff.getByRole("button", { name: "Block", exact: true })).toBeVisible(); await expect(staff.getByRole("button", { name: "Remove" })).toHaveCount(0);
+  const remove = async () => { await admin.goto("/admin/customers?q=added"); await admin.getByRole("link", { name: "Added Person" }).click(); await admin.getByRole("button", { name: "Remove" }).click(); };
+  await remove(); await expect(admin.getByText("has an open order")).toBeVisible();
+  await admin.goto("/admin/orders"); await admin.getByRole("link", { name: number }).click(); await admin.getByRole("button", { name: "Cancel order" }).click(); await expect(admin.getByText("This order is finished.")).toBeVisible();
+  await remove(); await admin.waitForURL("**/admin/customers"); await expect(admin.getByRole("link", { name: "Added Person" })).toHaveCount(0);
+  await admin.goto("/admin/orders"); await admin.getByRole("link", { name: number }).click(); await expect(admin.getByText("The account of this customer was removed.")).toBeVisible(); await expect(admin.getByText("House 5, Street 9, Cantt")).toBeVisible();
+  await me.goto("/account"); await expect(me).toHaveURL(/login/);
 });
