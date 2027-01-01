@@ -24,10 +24,10 @@ export function ReviewWall({ reviews }: { reviews: Review[] }) {
   if (small) return <Cards reviews={reviews} />;
   return <>
     <div ref={box} className="wall" data-ready={ready || undefined} role="group" aria-label="Wall of reviews. Use the arrow keys to move to another review and Enter to see its product." tabIndex={0}>
-      <canvas key="canvas" ref={canvas} aria-hidden="true" />
+      <canvas key="canvas" ref={canvas} aria-hidden="true" /><div className="wall-hold" aria-hidden="true" />
       <div aria-hidden="true">{Array.from({ length: 16 }, (_, i) => <div className="wall-label" key={i}><div><span className="stars" /><b /></div><div><span className="stars" /><b /><p /><small /></div></div>)}</div>
     </div>
-    <p className="wrap muted small wall-hint">{reviews.every((r) => r.rating) ? "Swipe sideways to explore. Tap the open review to see its product." : "Swipe sideways to explore, and tap the open card to read more. Reviews from our customers show here too."}</p>
+    <p className="wrap muted small wall-hint">{reviews.every((r) => r.rating) ? "Swipe any way on the reviews to explore. Tap the open review to see its product." : "Swipe any way on the cards to explore, and tap the open card to read more. Reviews from our customers show here too."}</p>
     <p className="sr" role="status">{turn}</p>
     <ul className="sr">{reviews.map((r) => <li key={r.id}><span>{r.name}{r.rating > 0 && `, ${r.rating} out of 5 stars`}. </span><span lang={r.language}>{r.text} </span><Link tabIndex={-1} href={to(r)}>{r.product}</Link></li>)}</ul>
   </>;

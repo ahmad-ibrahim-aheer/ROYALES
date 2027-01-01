@@ -36,12 +36,12 @@ void main(){
 const CLOTH = [[224, 172, 59], [38, 54, 84], [238, 182, 140], [128, 108, 84], [70, 88, 76]];
 type Options = { reviews: Review[]; onOpen: (r: Review) => void; onTurn: (r: Review) => void; onReady: () => void; onFail: () => void };
 
-/** A wall of reviews without an end, seen through a lens that stays in the middle. `box` takes the fingers, `canvas` shows the glass and `labels` are laid over it. */
+/** A wall of reviews without an end, seen through a lens that stays in the middle. `box` takes the mouse and its .wall-hold, an oval as big as the lens, the fingers. `canvas` shows the glass and `labels` are laid over it. */
 export function startWall(box: HTMLElement, canvas: HTMLCanvasElement, labels: HTMLElement[], o: Options) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, powerPreference: "low-power" }); if (!gl) throw Error("No WebGL 2");
   const calm = matchMedia("(prefers-reduced-motion: reduce)"), night = matchMedia("(prefers-color-scheme: dark)");
   let reviews = o.reviews, plan = layWall(reviews.length), off: [number, number] = [0, 0], goal: [number, number] | null = null, speed: [number, number] = [0, 0], squeeze = 1, tilt: [number, number] = [0, 0], dark = 0;
-  let W = 1, full = 1, tall = 1, long = 1, dpr = 1, sharp = 2, frame = 0, then = 0, seen = false, slow = 0, set: Record<string, WebGLUniformLocation | null> = {}, grip: { id: number; x0: number; y0: number; x: number; y: number; dx: number; dy: number; far: number; own: boolean; moving: boolean; speed: [number, number] } | null = null;
+  let W = 1, full = 1, tall = 1, long = 1, dpr = 1, sharp = 2, frame = 0, then = 0, seen = false, slow = 0, set: Record<string, WebGLUniformLocation | null> = {}, grip: { id: number; x0: number; y0: number; x: number; y: number; dx: number; dy: number; far: number; moving: boolean; speed: [number, number] } | null = null;
 
   function build() {
     const make = (type: number, text: string) => { const s = gl!.createShader(type)!; gl!.shaderSource(s, text); gl!.compileShader(s); return s; }, p = gl!.createProgram()!;
@@ -53,7 +53,7 @@ export function startWall(box: HTMLElement, canvas: HTMLCanvasElement, labels: H
   const fill = () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, plan.size, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(plan.places.flatMap((x, i) => (x < 0 ? [...CLOTH[i % CLOTH.length], 255] : [0, 0, 0, 0]))));
   function measure() {
     full = box.clientWidth; tall = box.clientHeight; W = Math.min(full, WALL.maxWidth); long = Math.min(WALL.longestLens, Math.max(1, (full * 0.95) / (2 * WALL.lensX * W))); dpr = Math.min(devicePixelRatio || 1, sharp);
-    const w = Math.round(full * dpr), h = Math.round(tall * dpr); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } box.style.setProperty("--w", `${W}`); wide.clear(); draw();
+    const w = Math.round(full * dpr), h = Math.round(tall * dpr); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } box.style.setProperty("--w", `${W}`); box.style.setProperty("--oval-w", `${2 * W * WALL.lensX * long}px`); box.style.setProperty("--oval-h", `${2 * W * WALL.lensY}px`); wide.clear(); draw();
   }
   const paint = () => { const s = getComputedStyle(box).colorScheme; dark = s === "dark" || (s !== "light" && night.matches) ? 1 : 0; draw(); };
   /** Screen px for one brick in the middle of the lens. */
@@ -119,11 +119,10 @@ export function startWall(box: HTMLElement, canvas: HTMLCanvasElement, labels: H
     box.dataset.moving = ""; go();
   }
 
-  const down = (e: PointerEvent) => { if (grip || e.button) return; grip = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dx: 0, dy: 0, far: 0, own: e.pointerType === "mouse", moving: !!goal, speed }; goal = null; speed = [0, 0]; if (grip.own) { box.setPointerCapture(e.pointerId); box.dataset.held = ""; } };
+  // a finger outside the oval scrolls the page, and one on it moves the reviews every way
+  const down = (e: PointerEvent) => { if (grip || e.button || (e.pointerType !== "mouse" && !(e.target as Element).matches(".wall-hold"))) return; grip = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dx: 0, dy: 0, far: 0, moving: !!goal, speed }; goal = null; speed = [0, 0]; box.setPointerCapture(e.pointerId); box.dataset.held = ""; };
   const move = (e: PointerEvent) => {
     if (e.pointerId !== grip?.id) return; const dx = e.clientX - grip.x, dy = e.clientY - grip.y; grip.far = Math.max(grip.far, Math.hypot(e.clientX - grip.x0, e.clientY - grip.y0));
-    // a finger that goes up or down first is scrolling the page
-    if (!grip.own) { if (Math.abs(dx) < 3 || Math.abs(dx) < Math.abs(dy) * 0.8) return; grip.own = true; box.setPointerCapture(e.pointerId); box.dataset.held = ""; }
     grip.dx += dx; grip.dy += dy; grip.x = e.clientX; grip.y = e.clientY; box.dataset.moving = ""; go();
   };
   const up = (e: PointerEvent) => {
