@@ -9,5 +9,5 @@ export default defineConfig({
   // Less motion, so that many 3D pages can run at once. try.spec.ts runs with full motion.
   testDir: "tests/e2e", workers: 2, fullyParallel: false, timeout: 90_000, expect: { timeout: 10_000 }, reporter: "list",
   use: { baseURL: "http://localhost:3100", channel: "msedge", contextOptions: { reducedMotion: "reduce" }, launchOptions: { args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] }, screenshot: "only-on-failure" },
-  webServer: { command: "node -e \"require('fs').rmSync('.data/e2e',{recursive:true,force:true})\" && npm run setup && npx next start -p 3100", url: "http://localhost:3100", env, timeout: 90_000, reuseExistingServer: false },
+  webServer: { command: "node -e \"require('fs').rmSync('.data/e2e',{recursive:true,force:true})\" && npm run setup && npx tsx tests/e2e/reviews.ts && npx next start -p 3100", url: "http://localhost:3100", env, timeout: 90_000, reuseExistingServer: false },
 });

@@ -1,0 +1,3 @@
+/** Only for building and testing the site. lib/reviews.ts never uses them in production. */
+const text = ["Sample review. The cloth is soft and the colour is like the picture.", "Sample review. Good.", "Sample review. The stitching is neat and it came on time. I would order this cloth again for the next season.", "نمونہ جائزہ۔ کپڑا نرم ہے اور رنگ تصویر جیسا ہے۔", "Sample review. Kapra acha hai, lekin delivery mein thora waqt laga."];
+export const samples = [5, 4, 5, 3, 5, 4, 2, 5, 5, 4, 1, 5, 4, 5].map((rating, i) => ({ name: `Sample ${i + 1}`, rating, text: text[i % text.length], language: i % text.length === 3 ? "ur" : "en" }));

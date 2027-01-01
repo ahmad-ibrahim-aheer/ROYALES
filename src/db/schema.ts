@@ -16,7 +16,7 @@ export const payMethod = pgEnum("payment_method", ["cod", "jazzcash_transfer", "
 export const payStatus = pgEnum("payment_status", ["unpaid", "submitted", "paid", "rejected"]);
 export const saleScope = pgEnum("sale_scope", ["all", "category", "product"]);
 
-/** Everyone who can log in: customers, blog staff and admins. */
+/** Everyone who can log in: customers, staff and admins. */
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   role: roleEnum("role").notNull().default("customer"),
@@ -220,19 +220,19 @@ export const orderEmails = pgTable("order_emails", {
   createdAt: created(),
 }, (t) => [index("order_emails_order_idx").on(t.orderId)]);
 
-export const posts = pgTable("posts", {
+/** What customers say about an item they received. Only approved reviews are public. A review stays when the account is deleted. */
+export const reviews = pgTable("reviews", {
   id: serial("id").primaryKey(),
-  slug: text("slug").notNull().unique(),
-  title: text("title").notNull(),
-  excerpt: text("excerpt").notNull().default(""),
-  body: text("body").notNull().default(""),
-  imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
-  art: text("art"),
-  authorId: uuid("author_id").notNull().references(() => users.id, { onDelete: "restrict" }),
-  published: boolean("published").notNull().default(false),
-  publishedAt: at("published_at"),
-  updatedAt: at("updated_at").notNull().defaultNow(),
-});
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  /** The name the customer chose to show. */
+  name: text("name").notNull(),
+  rating: integer("rating").notNull(),
+  text: text("text").notNull(),
+  language: text("language").notNull().default("en"),
+  approved: boolean("approved").notNull().default(false),
+  createdAt: created(),
+}, (t) => [uniqueIndex("reviews_user_product").on(t.userId, t.productId), index("reviews_product_idx").on(t.productId, t.approved), check("reviews_rating", sql`${t.rating} between 1 and 5`)]);
 
 export const settings = pgTable("settings", { key: text("key").primaryKey(), value: text("value").notNull() });
 

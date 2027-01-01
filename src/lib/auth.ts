@@ -61,7 +61,7 @@ export async function actionUser(role: Role = "customer"): Promise<User> {
 }
 const level: Record<Role, number> = { customer: 0, staff: 1, admin: 2 };
 export const canUse = (have: Role, need: Role) => level[have] >= level[need];
-export const homeFor = (role: Role) => (role === "admin" ? "/admin" : role === "staff" ? "/staff" : "/account");
+export const homeFor = (role: Role) => (role === "admin" ? "/admin" : role === "staff" ? "/staff/orders" : "/account");
 
 export async function audit(actor: User, action: string) {
   await (await getDb()).insert(auditLog).values({ actorId: actor.id, action });

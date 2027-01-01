@@ -27,12 +27,13 @@ export function productMeta(p: Product): Metadata {
   };
 }
 /** Facts about an item for Google. The drawn cloth is not a photo of the item, so it is not sent as one. */
-export function productData(p: Product) {
+export function productData(p: Product, reviews: { n: number; average: number }) {
   const url = `${siteUrl()}/p/${p.slug}`, photos = [p.imageId, ...p.photos].filter(Boolean).map((id) => `${siteUrl()}/img/${id}`);
   return [{
     "@context": "https://schema.org", "@type": "Product", name: p.name, url, sku: String(p.id), category: p.category, description: p.description || `${p.name}, ${kind(p)}`,
     ...(photos.length && { image: photos }), ...(p.materials && { material: sizeList(p.materials).join(", ") }),
     brand: { "@type": "Brand", name: "Royale" }, audience: { "@type": "PeopleAudience", suggestedGender: "male" },
+    ...(reviews.n && { aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.average, reviewCount: reviews.n } }),
     offers: { "@type": "Offer", url, price: p.final, priceCurrency: "PKR", itemCondition: "https://schema.org/NewCondition", availability: `https://schema.org/${p.stock > 0 ? "InStock" : p.preorder ? "PreOrder" : "OutOfStock"}` },
   }, trail(["Shop", "/shop"], [p.category, `/shop?category=${p.categorySlug}`], [p.name, `/p/${p.slug}`])];
 }

@@ -45,6 +45,7 @@ After we get the item and check it, we return the money by JazzCash or bank tran
 - Your name, email, mobile number, city and address, to deliver your orders and to contact you about them
 - Your orders and how you paid. We never see or keep your card number or your JazzCash PIN
 - The items you like, share and look at while you are logged in
+- The reviews you write. After we check one, everyone can see it with the name you chose for it
 - Your password, only in a scrambled form that nobody can read
 
 ## Who gets it

@@ -16,7 +16,7 @@ import { cartCount } from "@/lib/mine";
 import { policyLinks } from "@/lib/policies";
 import { getSettings } from "@/lib/settings";
 
-const foot = [{ href: "/shop", label: "Shop", icon: "shirt" }, { href: "/sale", label: "Sale", icon: "sale" }, { href: "/blog", label: "Blog", icon: "pen" }, { href: "/account/orders", label: "Your orders", icon: "box" }] as const;
+const foot = [{ href: "/shop", label: "Shop", icon: "shirt" }, { href: "/sale", label: "Sale", icon: "sale" }, { href: "/account/orders", label: "Your orders", icon: "box" }] as const;
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const [user, s, jar, sold] = await Promise.all([getUser(), getSettings(), cookies(), shopColours()]), dyes = new Set(sold.map((c) => groupOf(c.hex)));
   const inCart = user ? await cartCount(user.id) : 0;
@@ -27,7 +27,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     {s.announcement && <p className="announce">{s.announcement}</p>}
     <header className="top"><div className="bar lens">
       <Link href="/" aria-label="Royale home"><Logo height={17} /></Link>
-      <Liquid className="nav" label="Main"><NavLinks links={[{ href: "/shop", label: "Shop" }, { href: "/sale", label: "Sale" }, { href: "/blog", label: "Blog" }]} /></Liquid>
+      <Liquid className="nav" label="Main"><NavLinks links={[{ href: "/shop", label: "Shop" }, { href: "/sale", label: "Sale" }]} /></Liquid>
       <SearchBox colours={(Object.keys(groups) as Group[]).filter((g) => dyes.has(g)).map((name) => ({ name, hex: groups[name] }))} />
       <div className="tools">
         <ThemeSwitch value={theme} />
@@ -46,7 +46,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <a className="owner glass" href="https://github.com/ahmad-ibrahim-aheer" target="_blank" rel="noopener noreferrer"><Icon name="work" size={22} /><span><strong>Ahmad Ibrahim</strong><br /><span className="small muted">Owner, see GitHub</span></span><Icon name="go" size={18} /></a>
       <ThemeSwitch value={theme} />
     </div></footer>
-    {chat && <a className="chat" href={chat} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"><Icon name="whatsapp" size={32} /></a>}
+    {chat && <a className="chat" href={chat} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"><Icon name="whatsapp" size={46} /></a>}
     <Liquid className="dock lens" label="Phone menu"><NavLinks exact="/" links={[{ href: "/", label: "Home", icon: "home" }, { href: "/shop", label: "Shop", icon: "shirt" }, { href: "/account/likes", label: "Likes", icon: "heart" }, { href: "/cart", label: "Cart", icon: "cart", count: inCart }, { href: mine, label: user ? "Account" : "Log in", icon: "person" }]} /></Liquid>
     <LiveRefresh />{(s.gaId || s.pixelId) && <Counting ga={s.gaId} pixel={s.pixelId} />}
   </div>;

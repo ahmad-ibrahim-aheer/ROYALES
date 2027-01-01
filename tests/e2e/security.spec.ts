@@ -1,16 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { totpCode } from "../../src/lib/crypto";
 import { customer, env, login, team } from "./help";
-test("staff do not reach revenue, categories, the team or settings, and posts cannot run code", async ({ browser, page }) => {
+test("staff do not reach revenue, categories, the team or settings", async ({ browser }) => {
   const staff = await team(browser, "STAFF");
-  for (const u of ["/admin", "/admin/orders", "/admin/categories", "/admin/staff", "/admin/activity", "/admin/settings"]) { await staff.goto(u); await expect(staff).toHaveURL(/\/staff$/); }
-  await staff.goto("/staff/posts/new"); await staff.getByLabel("Title").fill("Test Post"); await staff.getByLabel("Post", { exact: true }).fill("## Hi\n\n<script>window.hacked=1</script><img src=x onerror=\"window.hacked=1\">\n\n[bad](javascript:window.hacked=1) **bold**");
-  await staff.getByRole("button", { name: "Save draft" }).click(); await expect(staff.getByText("Draft saved.")).toBeVisible();
-  expect((await page.goto("/blog/test-post"))!.status()).toBe(404);
-  await staff.getByRole("button", { name: "Publish", exact: true }).click(); await expect(staff.getByText("Published on the blog.")).toBeVisible();
-  await page.goto("/blog/test-post"); await expect(page.locator("strong", { hasText: "bold" })).toBeVisible();
-  expect(await page.evaluate(() => (window as never as { hacked?: number }).hacked)).toBeUndefined(); expect(await page.locator("a[href^=javascript]").count()).toBe(0);
-  staff.on("dialog", (d) => d.accept()); await staff.getByRole("button", { name: "Delete post" }).click(); await staff.waitForURL("**/staff"); expect((await page.goto("/blog/test-post"))!.status()).toBe(404);
+  for (const u of ["/admin", "/admin/orders", "/admin/categories", "/admin/staff", "/admin/activity", "/admin/settings"]) { await staff.goto(u); await expect(staff).toHaveURL(/\/staff\/orders$/); }
 });
 test("staff add items and sales, but cannot use admin actions by changing a request", async ({ browser }) => {
   const staff = await team(browser, "STAFF"), admin = await team(browser), me = await customer(browser, "Helped Person"); staff.on("dialog", (d) => d.accept());
@@ -19,7 +12,7 @@ test("staff add items and sales, but cannot use admin actions by changing a requ
   await staff.goto("/admin/sales"); await staff.getByLabel("Name").fill("Staff sale"); await staff.getByLabel("Discount in percent").fill("1"); await staff.getByRole("button", { name: "Add sale" }).click(); await expect(staff.getByText("Sale added.")).toBeVisible(); await staff.getByRole("row", { name: /Staff sale/ }).getByRole("button", { name: "Delete" }).click(); await expect(staff.getByRole("row", { name: /Staff sale/ })).toHaveCount(0);
   await staff.goto("/admin/customers?q=helped"); await expect(staff.getByText("Order value")).toHaveCount(0); await staff.getByRole("link", { name: "Helped Person" }).click(); await staff.getByRole("button", { name: "I will handle this customer" }).click(); await expect(staff.getByText("You are handling this customer")).toBeVisible();
   // putting the number of a team account into the form does not reach that account
-  await admin.goto("/admin/staff"); const other = await admin.getByRole("listitem").filter({ hasText: "Blog Writer" }).locator('input[name="id"]').first().inputValue(), reset = staff.locator("form", { has: staff.getByRole("button", { name: "Make password reset link" }) });
+  await admin.goto("/admin/staff"); const other = await admin.getByRole("listitem").filter({ hasText: "Shop Staff" }).locator('input[name="id"]').first().inputValue(), reset = staff.locator("form", { has: staff.getByRole("button", { name: "Make password reset link" }) });
   await reset.locator('input[name="id"]').evaluate((i: HTMLInputElement, v) => { i.value = v; }, other); await reset.getByRole("button").click(); await expect(staff.getByText("Account not found.")).toBeVisible();
   await staff.reload(); const block = staff.locator("form", { has: staff.getByRole("button", { name: "Block", exact: true }) }); await block.locator('input[name="id"]').evaluate((i: HTMLInputElement, v) => { i.value = v; }, other); // its own account is refused in another way
   await block.getByRole("button").click(); await expect(staff.getByText(/Account not found|cannot block your own/)).toBeVisible();
@@ -40,7 +33,7 @@ test("customers cannot open panels or replay an admin action", async ({ browser 
 });
 test("every account can use both login pages, tries are limited, and nobody is sent to other sites", async ({ browser, page }) => {
   await page.goto("/login?next=https://evil.example"); await login(page, env.SEED_ADMIN_EMAIL, env.SEED_ADMIN_PASSWORD); await expect(page).toHaveURL("http://localhost:3100/admin"); await page.context().clearCookies();
-  await page.goto("/login"); await login(page, env.SEED_STAFF_EMAIL, env.SEED_STAFF_PASSWORD); await expect(page).toHaveURL("http://localhost:3100/staff"); await page.context().clearCookies();
+  await page.goto("/login"); await login(page, env.SEED_STAFF_EMAIL, env.SEED_STAFF_PASSWORD); await expect(page).toHaveURL("http://localhost:3100/staff/orders"); await page.context().clearCookies();
   await page.goto("/login"); await login(page, env.SEED_ADMIN_EMAIL, "wrong-password"); await expect(page.getByText("email or password is not right")).toBeVisible();
   await page.goto("/staff/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await expect(page).toHaveURL("http://localhost:3100/account"); await page.context().clearCookies();
   await page.goto("/login?next=//evil.example"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await expect(page).toHaveURL("http://localhost:3100/account");
@@ -55,10 +48,10 @@ test("reset link, blocking and two-step login", async ({ browser, page }) => {
   const link = await row.locator(".msg strong").innerText();
   await page.goto(link); await page.getByLabel("New password").fill("second-pass-123"); await page.getByRole("button", { name: "Save password" }).click(); await page.waitForURL("**/staff/login?reset=1");
   const again = await (await browser.newContext()).newPage(); await again.goto(link); await again.getByLabel("New password").fill("third-pass-1234"); await again.getByRole("button", { name: "Save password" }).click(); await expect(again.getByText("already used")).toBeVisible();
-  await login(page, "second@royale.test", "second-pass-123"); await page.waitForURL("**/staff");
+  await login(page, "second@royale.test", "second-pass-123"); await page.waitForURL("**/staff/orders");
   await page.goto("/staff/security"); const secret = await page.locator('input[name="secret"]').inputValue(); const box = page.locator(".box", { hasText: "Two-step login" });
   await box.getByLabel("Code from the app").fill(totpCode(secret, Math.floor(Date.now() / 30000) - 1)); await box.getByLabel("Current password").fill("second-pass-123"); await box.getByRole("button", { name: "Turn on" }).click(); await expect(page.getByText("You need a code from your app")).toBeVisible();
   await again.goto("/staff/login"); await login(again, "second@royale.test", "second-pass-123"); await expect(again.getByLabel("Code from your authenticator app")).toBeVisible();
-  await again.getByLabel("Code from your authenticator app").fill(totpCode(secret, Math.floor(Date.now() / 30000))); await again.getByRole("button", { name: "Log in" }).click(); await again.waitForURL("**/staff");
+  await again.getByLabel("Code from your authenticator app").fill(totpCode(secret, Math.floor(Date.now() / 30000))); await again.getByRole("button", { name: "Log in" }).click(); await again.waitForURL("**/staff/orders");
   await row.getByRole("button", { name: "Block", exact: true }).click(); await expect(row.getByText("Blocked", { exact: true })).toBeVisible(); await again.goto("/staff"); await expect(again).toHaveURL(/staff\/login/);
 });

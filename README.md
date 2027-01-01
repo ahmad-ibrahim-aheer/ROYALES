@@ -40,7 +40,7 @@ A cloth shop where the sun sets over the Badshahi Masjid while you scroll,<br>an
 
 ## What everyone can do
 
-**Visitors** look around, search by word or colour, filter by category, read the blog, order on WhatsApp and track an order with its number.
+**Visitors** look around, search by word or colour, filter by category, read reviews, order on WhatsApp and track an order with its number.
 
 **Customers** also get:
 - cloth in the colour and material they choose, unstitched or stitched by a tailor of the shop
@@ -48,10 +48,11 @@ A cloth shop where the sun sets over the Badshahi Masjid while you scroll,<br>an
 - likes, browsing history and shared links with visit counts
 - "Buy now", which goes straight to the checkout
 - checkout with cash on delivery, JazzCash or bank transfer, emails about the order, and a page to follow each order and to choose another way to pay
+- a review with stars for every item that was delivered to them, in English or Urdu
 
 **Staff** look after the daily work in their own panel:
 - add, change, hide and delete items inside the categories the admin made, and run sales
-- confirm, ship and cancel orders, check transfers and write the blog
+- confirm, ship and cancel orders, check transfers and approve reviews
 - help customers: see their account, block it or make a password reset link
 - each customer shows who handles them. The first person to message them or to change their order is marked, and a colleague can take over
 
@@ -73,7 +74,7 @@ flowchart LR
   V[Visitor] --> P[Security headers<br>src/proxy.ts]
   P --> S[Shop]
   P --> G[Login pages]
-  P --> A[Admin and blog panels]
+  P --> A[Admin and staff panels]
   S --> R[Server actions<br>and shop rules]
   G --> R
   A --> R
@@ -84,13 +85,13 @@ flowchart LR
 ```text
 src
 ├── app
-│   ├── (shop)        home, shop, sale, item, cart, checkout, blog, account
+│   ├── (shop)        home, shop, sale, item, cart, checkout, account
 │   ├── (gate)        login, sign up, password reset, team login
 │   ├── (panel)       admin and staff
 │   ├── actions       everything a form can do, checked on the server
 │   └── api           live updates, view counts, JazzCash answers
 ├── components        glass, sliding pill, gallery, silk, masjid, forms, charts
-├── scene             the 3D masjid and the moving cloth
+├── scene             the 3D masjid, the moving cloth and the wall of reviews
 ├── lib               prices, checkout, login, payments, analytics
 └── db                tables, setup and demo items
 drizzle               database changes, in order
@@ -108,7 +109,7 @@ tests                 unit tests and browser tests
 | `likes`, `views`, `shares` | customer activity, used for the dashboard |
 | `customer_handlers` | which person of the team handles which customer |
 | `orders`, `order_items`, `order_emails`, `payments` | orders, their emails and JazzCash attempts |
-| `posts` | the blog |
+| `reviews` | what customers say about items they received. Only approved ones are public |
 | `settings`, `audit_log` | shop settings and who changed what |
 
 `src/db/schema.ts` describes every table. After you change it, run `npm run db:generate`.
@@ -131,6 +132,14 @@ The site cannot send WhatsApp messages by itself. That needs a paid WhatsApp Bus
 | `GMAIL_USER` | the Gmail address |
 | `GMAIL_APP_PASSWORD` | the app password, not your normal one |
 
+## Reviews
+
+1. When an order is delivered, its page asks the customer for a review of each item. The same form is on the item page.
+2. The review waits in **Reviews** in the panel until an admin or staff member approves it. If the customer changes it later, it waits again.
+3. After that it shows under its item and on the wall of reviews at the end of the home page. All star ratings are shown.
+
+With fewer than 5 reviews the home page shows simple cards, and with none it hides the section. Change the size of the lens, how much it shrinks and how fast it settles in `WALL` at the top of `src/scene/lens.ts`. The height is on `.wall` in `src/app/globals.css`.
+
 ## Policies and visitor counting
 
 - **Policies:** shipping, returns, privacy and terms are at `/policies/…`. Fees, days and contact details come from **Admin > Settings**. The texts are in `src/lib/policies.ts`. They are a starting point, not legal advice, so read them before you sell.
@@ -138,7 +147,7 @@ The site cannot send WhatsApp messages by itself. That needs a paid WhatsApp Bus
 
 ## Found on Google
 
-- `/sitemap.xml` lists every visible item, category and blog post by itself. `/robots.txt` keeps carts, accounts and panels out of search.
+- `/sitemap.xml` lists every visible item and category by itself. `/robots.txt` keeps carts, accounts and panels out of search.
 - Titles and descriptions come from what you write in the admin panel, so write the name, materials and description of each item the way customers would search for them.
 - Items, prices and stock are also sent as product data (`src/lib/seo.ts`). Google shows items with real photos better.
 
@@ -163,7 +172,7 @@ Open http://localhost:3000. `npm run setup` makes the file `.env.local` with ran
 
 | Who | Where to log in |
 |---|---|
-| Admin and blog staff | http://localhost:3000/staff/login |
+| Admin and staff | http://localhost:3000/staff/login |
 | Customer | http://localhost:3000/login |
 
 The data is a real PostgreSQL database kept in `.data/db`. To start again, stop the site, delete the `.data` folder and run `npm run setup`. For a shop without demo items, run `npm run setup:empty` instead.

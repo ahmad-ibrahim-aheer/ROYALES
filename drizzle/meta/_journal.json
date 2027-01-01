@@ -71,6 +71,13 @@
       "when": 1798596001048,
       "tag": "0009_handlers",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798816906179,
+      "tag": "0010_reviews",
+      "breakpoints": true
     }
   ]
 }

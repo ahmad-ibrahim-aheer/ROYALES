@@ -8,13 +8,16 @@ import { silkOf, slidesOf, Window } from "@/components/art";
 import { Gallery } from "@/components/gallery";
 import { Choices, DyeRoom } from "@/components/choices";
 import { Count } from "@/components/counting";
-import { colourList, rs, sizeList, stockState, whatsapp } from "@/lib/format";
+import { ReviewCard, ReviewForm, Stars } from "@/components/reviews";
+import { colourList, day, plural, rs, sizeList, stockState, whatsapp } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import { ActionForm, LikeButton, ShareRow, TrackView } from "@/components/client";
 import { Price, ProductGrid } from "@/components/ui";
 import { products } from "@/db";
 import { getProduct, listProducts } from "@/lib/catalog";
+import { getUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/changed";
+import { itemReviews, myReview, received } from "@/lib/reviews";
 import { token } from "@/lib/crypto";
 import { getSettings } from "@/lib/settings";
 import { likedIds } from "@/lib/mine";
@@ -29,12 +32,13 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
   const { s } = await searchParams, sizes = sizeList(p.sizes), slides = slidesOf(p), silk = silkOf(p);
-  const [shop, liked, more] = await Promise.all([getSettings(), likedIds(), listProducts({ nearTo: p.categoryId, limit: 4, where: ne(products.id, p.id) })]);
+  const user = await getUser();
+  const [shop, liked, more, said, may, mine] = await Promise.all([getSettings(), likedIds(), listProducts({ nearTo: p.categoryId, limit: 4, where: ne(products.id, p.id) }), itemReviews(p.id), user && received(user.id, p.id), user && myReview(user.id, p.id)]);
   const tailors = p.stitch ? sizeList(shop.tailors) : [];
   const url = `${siteUrl()}/p/${p.slug}`, state = stockState(p), free = Number(shop.freeShippingOver);
   return <div>
     <Count hit={{ event: "view_item", value: p.final, items: [{ id: p.id, name: p.name, qty: 1 }] }} />
-    <Facts data={productData(p)} />
+    <Facts data={productData(p, said)} />
     <TrackView productId={p.id} share={typeof s === "string" ? s : undefined} />
     <DyeRoom><section className="wrap item">
       <ViewTransition name={`item-${p.id}`} share="morph" default="none"><div className="item-pics">{slides.length ? <Gallery slides={slides} silk={silk === undefined ? undefined : silk && `/img/${silk}`} tone={colourList(p.colours)[0]?.hex ?? "#c8952e"} name={p.name} /> : <Window name={p.name} />}</div></ViewTransition>
@@ -55,6 +59,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
         <ShareRow productId={p.id} name={p.name} url={url} codes={[token(8), token(8), token(8)]} />
       </div>
     </section></DyeRoom>
+    <section className="wrap page" id="reviews" style={{ paddingBottom: 0 }}><div className="head"><h2>What customers say</h2>{said.n > 0 && <p className="row" style={{ gap: ".5rem" }}><Stars n={said.average} /><span className="muted">{said.average} out of 5, {plural(said.n, "review")}</span></p>}</div>
+      {said.n > 0 ? <ul className="review-cards">{said.rows.map((r) => <ReviewCard key={r.id} r={r}><p className="small muted">{day(r.createdAt)}</p></ReviewCard>)}</ul> : <p className="muted">No reviews yet. You can write one after your order has arrived.</p>}
+      {user && may && <details className="box" id="review" style={{ marginTop: "1.25rem" }} open={!mine?.approved}><summary className="label" style={{ cursor: "pointer" }}>{mine ? "Change your review" : "Write a review"}</summary>{mine && !mine.approved && <p className="msg" style={{ marginTop: "1rem" }}>Your review is waiting to be checked. We show it after that.</p>}<div style={{ marginTop: "1.25rem", maxWidth: 560 }}><ReviewForm key={mine?.createdAt.getTime()} productId={p.id} name={user.name} old={mine ?? undefined} /></div></details>}</section>
     {more.length > 0 && <section className="wrap page"><div className="head"><h2>Related products</h2></div><ProductGrid items={more} liked={liked} /></section>}
   </div>;
 }

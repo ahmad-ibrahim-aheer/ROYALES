@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { cancelMyOrder, changePayment, sendTransferId } from "@/app/actions/shop";
@@ -6,15 +7,16 @@ import { Count } from "@/components/counting";
 import { OrderSum, PayWays } from "@/components/orders";
 import { Steps } from "@/components/track";
 import { Field, Status } from "@/components/ui";
-import { getDb, orderItems, orders } from "@/db";
+import { categories, getDb, orderItems, orders, products, reviews } from "@/db";
 import { pageUser } from "@/lib/auth";
+import { isVisible } from "@/lib/catalog";
 import { dayTime, isTransfer, rs, statusLabel, whatsapp } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
 export default async function Order({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string; pay?: string }> }) {
   const { id } = await params, q = await searchParams, user = await pageUser("customer", `/account/orders/${id}`), db = await getDb();
   const [o] = await db.select().from(orders).where(and(eq(orders.publicId, id), eq(orders.userId, user.id)));
   if (!o) notFound();
-  const [items, s] = await Promise.all([db.select().from(orderItems).where(eq(orderItems.orderId, o.id)), getSettings()]);
+  const [items, s, sold] = await Promise.all([db.select().from(orderItems).where(eq(orderItems.orderId, o.id)), getSettings(), o.status === "delivered" ? db.selectDistinct({ id: products.id, name: products.name, slug: products.slug, written: reviews.id }).from(orderItems).innerJoin(products, eq(products.id, orderItems.productId)).innerJoin(categories, eq(categories.id, products.categoryId)).leftJoin(reviews, and(eq(reviews.productId, products.id), eq(reviews.userId, user.id))).where(and(eq(orderItems.orderId, o.id), isVisible)) : []]);
   const open = o.status !== "cancelled" && ["unpaid", "rejected"].includes(o.paymentStatus), bank = o.paymentMethod === "bank_transfer", account = bank ? s.bankAccount : s.jazzcashNumber, owner = bank ? s.bankTitle : s.jazzcashTitle;
   return <div className="stack-lg">
     {q.new && <Count hit={{ event: "purchase", order: o.publicId, value: o.total, items: items.map((i) => ({ id: i.productId ?? 0, name: i.name, qty: i.qty })) }} />}
@@ -23,6 +25,7 @@ export default async function Order({ params, searchParams }: { params: Promise<
     <div className="stack" style={{ gap: ".5rem" }}><h1>Order {o.publicId}</h1><div className="row"><Status s={o.status} /><Status s={o.paymentStatus} /><span className="muted">{dayTime(o.createdAt)}</span></div></div>
     <div className="cols"><div className="stack-lg">
       {o.status !== "cancelled" && <Steps status={o.status} courier={o.courier} tracking={o.trackingNumber} />}
+      {sold.length > 0 && <section className="stack"><h2>How do you like it?</h2><p className="muted">Your review helps other customers to choose.</p><ul className="stack">{sold.map((p) => <li key={p.id} className="row between"><span>{p.name}</span><Link className="btn line sm" href={`/p/${p.slug}#review`}>{p.written ? "Change your review" : "Write a review"}</Link></li>)}</ul></section>}
       {o.status === "pending" && s.whatsapp && <div><a className="btn line" href={whatsapp(s.whatsapp, `Hello, I want to confirm my order ${o.publicId} for ${rs(o.total)}.`)} target="_blank" rel="noopener noreferrer">Confirm on WhatsApp</a></div>}
       {open && isTransfer(o.paymentMethod) && <section className="stack"><h2>{bank ? "Pay by bank transfer" : "Pay with JazzCash"}</h2>
         {o.paymentStatus === "rejected" && <p className="msg bad">We could not find this payment. Check the transaction ID and send it again.</p>}

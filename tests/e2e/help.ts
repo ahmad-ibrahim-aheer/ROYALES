@@ -8,7 +8,7 @@ export async function team(browser: Browser, who: "ADMIN" | "STAFF" = "ADMIN") {
   const page = await visitor(browser);
   await page.goto("/staff/login");
   await login(page, env[`SEED_${who}_EMAIL`], env[`SEED_${who}_PASSWORD`]);
-  await page.waitForURL(who === "ADMIN" ? "**/admin" : "**/staff");
+  await page.waitForURL(who === "ADMIN" ? "**/admin" : "**/staff/orders");
   return page;
 }
 export async function login(page: Page, email: string, password: string) {

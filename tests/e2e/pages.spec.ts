@@ -11,12 +11,12 @@ async function visit(page: Page, urls: string[]) {
   expect(bad).toEqual([]);
 }
 test("shop and account pages work on phone and desktop", async ({ page }) => {
-  await visit(page, ["/", "/shop", "/shop?q=silk", "/shop?category=festive-cloth&sort=low", "/sale", "/p/festive-shine", "/p/everyday-plain", "/blog", "/blog/how-to-choose-your-size", "/shop?colour=blue", "/track", "/policies/privacy", "/policies/returns", "/login", "/signup", "/staff/login", "/reset/x"]);
+  await visit(page, ["/", "/shop", "/shop?q=silk", "/shop?category=festive-cloth&sort=low", "/sale", "/p/festive-shine", "/p/everyday-plain", "/shop?colour=blue", "/track", "/policies/privacy", "/policies/returns", "/login", "/signup", "/staff/login", "/reset/x"]);
   await page.goto("/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await page.waitForURL("**/account");
   await visit(page, ["/account", "/account/orders", "/account/likes", "/account/history", "/account/shares", "/account/profile", "/cart"]);
 });
 test("panel pages work on phone and desktop", async ({ browser }) => {
-  const p = await team(browser); await visit(p, ["/admin", "/admin?days=365&city=Lahore", "/admin/orders", "/admin/orders/1", "/admin/products", "/admin/products/1", "/admin/categories", "/admin/sales", "/admin/customers", "/admin/staff", "/admin/activity", "/admin/settings", "/staff", "/staff/orders", "/staff/orders/1", "/staff/security", "/staff/posts/new", "/staff/posts/1"]);
+  const p = await team(browser); await visit(p, ["/admin", "/admin?days=365&city=Lahore", "/admin/orders", "/admin/orders/1", "/admin/products", "/admin/products/1", "/admin/categories", "/admin/sales", "/admin/customers", "/admin/staff", "/admin/activity", "/admin/settings", "/staff", "/staff/orders", "/staff/orders/1", "/staff/security", "/admin/reviews"]);
   await visit(await team(browser, "STAFF"), ["/staff", "/staff/orders", "/staff/orders/1", "/admin/products", "/admin/products/1", "/admin/sales", "/admin/customers"]);
 });
 test("theme follows the system and can be changed", async ({ browser }) => {
@@ -40,7 +40,7 @@ test("search engines get titles, one address per page, product facts and a sitem
   await page.goto("/shop?category=winter-cloth&sort=low"); await expect(page).toHaveTitle("Winter cloth for men in Pakistan | Royale"); expect(await canonical()).toBe(`${base}/shop?category=winter-cloth`);
   await page.goto("/shop?q=silk"); await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", "noindex");
   await page.goto("/p/everyday-plain?s=abc"); expect(await canonical()).toBe(`${base}/p/everyday-plain`); expect((await facts())[0][0]).toMatchObject({ "@type": "Product", offers: { price: 4590, priceCurrency: "PKR", availability: "https://schema.org/InStock" } });
-  const map = await (await request.get("/sitemap.xml")).text(); for (const x of ["/shop?category=winter-cloth", "/p/festive-shine", "/blog/how-to-choose-your-size"]) expect(map).toContain(`<loc>${base}${x}</loc>`); expect(map).not.toContain("/admin");
+  const map = await (await request.get("/sitemap.xml")).text(); for (const x of ["/shop?category=winter-cloth", "/p/festive-shine"]) expect(map).toContain(`<loc>${base}${x}</loc>`); expect(map).not.toContain("/admin"); expect(map).not.toContain("/blog"); expect((await request.get("/blog")).status()).toBe(404);
   expect(await (await request.get("/robots.txt")).text()).toContain(`Sitemap: ${base}/sitemap.xml`);
 });
 test("the pill in a bar can be slid to another item", async ({ page }) => {
@@ -55,7 +55,7 @@ test("the login page keeps the masjid as it was last seen", async ({ page }) => 
 });
 test("a box opens the item, and the masjid is there for everyone", async ({ page }) => {
   await page.goto("/"); await expect(page.locator(".masjid")).toHaveCount(1); await expect(page.getByRole("link", { name: "Festive cloth" })).toBeVisible();
-  await page.getByRole("link", { name: "Festive Shine" }).click(); await expect(page.getByRole("heading", { name: "Festive Shine" })).toBeVisible();
+  await page.getByRole("link", { name: "Festive Shine" }).first().click(); await expect(page.getByRole("heading", { name: "Festive Shine" })).toBeVisible();
   await expect(page.locator(".gallery .track .shot")).toHaveCount(4);
   await page.goto("/login"); await login(page, env.SEED_CUSTOMER_EMAIL, env.SEED_CUSTOMER_PASSWORD); await page.waitForURL("**/account");
   await page.goto("/"); await expect(page.locator(".masjid")).toHaveCount(1); await expect(page.getByRole("heading", { name: /^Welcome back/ })).toBeVisible();

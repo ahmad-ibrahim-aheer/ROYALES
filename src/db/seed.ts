@@ -29,13 +29,13 @@ async function person(role: "admin" | "staff" | "customer", name: string, prefix
   return old ?? (await db.insert(t.users).values({ role, name, email, passwordHash: await hashPassword(password), ...extra }).returning())[0];
 }
 const admin = await person("admin", "Royale Admin", "SEED_ADMIN");
-const staff = await person("staff", "Blog Writer", "SEED_STAFF");
+await person("staff", "Shop Staff", "SEED_STAFF");
 
 /* 3. Demo shop. Skipped with --empty, or when the shop already has categories. */
-if (demo && staff && !(await db.$count(t.categories))) {
+if (demo && !(await db.$count(t.categories))) {
   const ago = (d: number) => new Date(Date.now() - d * 864e5);
   await person("customer", "Sample Customer", "SEED_CUSTOMER", { phone: "03000000000", city: "Lahore", address: "House 1, Sample Street, Gulberg" });
-  const items = await addShop(db, staff.id);
+  const items = await addShop(db);
 
   /* Two made-up customers, so the dashboard has something to show. */
   const people = await db.insert(t.users).values([["Ayesha Khan", "Karachi"], ["Bilal Ahmed", "Lahore"]].map(([name, city], i) => ({ name, city, email: `demo${i + 1}@example.com`, passwordHash: "none", phone: "03000000000", address: "Demo address", createdAt: ago(6 - i) }))).returning();
