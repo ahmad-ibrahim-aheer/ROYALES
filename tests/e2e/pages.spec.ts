@@ -111,3 +111,12 @@ test.describe("on a phone", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark"); await expect.poll(over).toBeCloseTo(before, 0);
   });
 });
+test("on a phone the day moves with the page, also when somebody scrolls before it is loaded", async ({ browser }) => {
+  const open = async () => { const c = await browser.newContext({ baseURL: "http://localhost:3100", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }); await c.addCookies([{ name: "intro", value: "1", url: "http://localhost:3100" }]); return c.newPage(); };
+  const p = await open(), files: string[] = []; p.on("request", (r) => files.push(r.url())); await p.route("**/looks/masjid/*.webp", async (r) => { await new Promise((ok) => setTimeout(ok, 1200)); await r.continue(); });
+  const end = () => p.evaluate(() => scrollTo(0, document.querySelector<HTMLElement>(".hero")!.offsetHeight - innerHeight)), top = () => p.evaluate(() => [...document.querySelector<HTMLCanvasElement>(".masjid canvas")!.getContext("2d")!.getImageData(20, 400, 1, 1).data].slice(0, 3).reduce((a, x) => a + x));
+  await p.goto("/"); await expect(p.locator(".masjid[data-ready]")).toHaveCount(0); await end(); await expect(p.locator('.masjid[data-ready]')).toHaveCount(1); await expect(p.locator('.hero[data-time="night"]')).toHaveCount(1); await expect.poll(top).toBeLessThan(150);
+  await p.evaluate(() => scrollTo(0, 0)); await expect(p.locator('.hero[data-time="day"]')).toHaveCount(1); await expect.poll(top).toBeGreaterThan(450); await expect.poll(() => files.filter((u) => u.includes("/looks/masjid/")).length).toBe(16);
+  // without the pictures there is no empty stretch to scroll through
+  const q = await open(); await q.route("**/looks/masjid/*.webp", (r) => r.abort()); await q.goto("/"); await expect(q.locator(".hero[data-still]")).toHaveCount(1); expect(await q.evaluate(() => document.querySelector<HTMLElement>(".hero")!.offsetHeight)).toBe(844);
+});

@@ -1,6 +1,5 @@
-/** True with data saver on, or when this page itself took long to arrive. The 3D scene and the opening animation are left out then.
- * The speed a browser reports is only a guess on the first page, so the real time is used. */
+/** True with data saver on, or on a very slow connection. The masjid stays a picture then and the opening animation is left out. */
 export function slowNet() {
-  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection, [n] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-  return !!c?.saveData || (c?.effectiveType ?? "4g") !== "4g" || (!!n && (n.loadEventStart || performance.now()) - n.responseStart > 1500);
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !!c?.saveData || /2g/.test(c?.effectiveType ?? "");
 }

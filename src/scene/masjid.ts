@@ -116,8 +116,8 @@ const sky: Key[] = [[0, "#eeb68c"], [0.16, "#f1cfa8"], [0.34, "#93c1dc"], [0.54,
 const light: Key[] = [[0, "#ff9a52"], [0.18, "#ffc58c"], [0.34, "#fff3e0"], [0.54, "#fff0d8"], [0.66, "#ff9b4a"], [0.76, "#ff6a3a"], [0.8, "#8fa8e0"], [1, "#8fa8e0"]];
 const step = THREE.MathUtils.smoothstep;
 
-/** Shows the masjid. Scrolling through "section" moves the day on: sunrise, noon, sunset and night. */
-export function startMasjid(canvas: HTMLCanvasElement, section: HTMLElement, fixed?: number) {
+/** Shows the masjid. Scrolling through "section" moves the day on: sunrise, noon, sunset and night. "fixed" and "part" are for scripts/masjid-phone.mjs, which takes the pictures for phones: without sun, moon and stars, or only the outline. */
+export function startMasjid(canvas: HTMLCanvasElement, section: HTMLElement, fixed?: number, part?: "back" | "mask") {
   const renderer = new THREE.WebGLRenderer({ canvas, failIfMajorPerformanceCaveat: true, antialias: true, powerPreference: "low-power", preserveDrawingBuffer: fixed !== undefined });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 1, 260), back = new THREE.Color(); scene.background = back; scene.fog = new THREE.Fog("#fff", 45, 170); scene.add(camera);
@@ -148,6 +148,7 @@ export function startMasjid(canvas: HTMLCanvasElement, section: HTMLElement, fix
     const mid = horizon * 2 * half, r = Math.min(0.17, (0.3 * w) / h) * half * 1.15, rise = THREE.MathUtils.lerp(w < h ? -0.27 : 0.06, 1.5, step(p, -0.12, 0.56)); disc.scale.setScalar(r); disc.position.set(0, rise * half + mid, -D); disc.visible = p < 0.6; mixAt([[0, "#ef6a2c"], [0.14, "#f59a35"], [0.3, "#ffe08a"], [1, "#fff0b8"]], p, (disc.material as THREE.MeshBasicMaterial).color);
     const m = step(p, 0.78, 0.98); moon.scale.setScalar(r * 0.42); moon.rotation.z = -0.5; moon.position.set(half * (w / h) * 0.62, (w < h ? 0.08 + 0.12 * m : 0.12 + 0.42 * m) * half + mid, -D); (moon.material as THREE.MeshBasicMaterial).opacity = m; moon.visible = m > 0;
     stars.scale.set(half * (w / h), 2 * half, 1); stars.position.set(0, -half * 0.35 + mid, -D - 2); (stars.material as THREE.PointsMaterial).opacity = step(p, 0.8, 0.96) * 0.85; stars.visible = p > 0.8; water.visible = true;
+    if (part) disc.visible = moon.visible = stars.visible = false; if (part === "mask") { back.set("#000"); scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: "#fff", fog: false, toneMapped: false }); }
     section.dataset.time = p > 0.71 ? "night" : "day"; renderer.render(scene, camera);
   };
   const goal = () => { if (fixed !== undefined) return fixed; const r = section.getBoundingClientRect(); return THREE.MathUtils.clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1); };
@@ -158,6 +159,7 @@ export function startMasjid(canvas: HTMLCanvasElement, section: HTMLElement, fix
   // The login pages show the last view, see GateBack in components/masjid.tsx. Saved on the tap, before the page jumps to the top
   const keep = () => { if (renderer.getContext().isContextLost()) return; draw(); try { sessionStorage.setItem("masjid", canvas.toDataURL("image/jpeg", 0.88)); } catch { /* storage is off or full: the sunrise picture is shown */ } };
   const tap = (e: MouseEvent) => { if ((e.target as Element).closest?.("a")) keep(); };
-  addEventListener("click", tap, true); addEventListener("pagehide", keep); now = goal(); size();
+  addEventListener("click", tap, true); // Starts at sunrise and runs to where the page is, so nothing jumps when it is ready late
+  addEventListener("pagehide", keep); size(); wake();
   return () => { removeEventListener("click", tap, true); removeEventListener("pagehide", keep); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener("scroll", wake); scene.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Points) { o.geometry.dispose(); for (const m of [o.material].flat() as THREE.Material[]) m.dispose(); } }); water.dispose(); sun.shadow.map?.dispose(); renderer.dispose(); };
 }

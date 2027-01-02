@@ -1,13 +1,18 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { slowNet } from "@/lib/net";
-/** The Badshahi Masjid behind the first screen. A picture is shown until the 3D view is ready, or when it cannot run. */
+import { startPhoneMasjid } from "@/scene/masjid-phone";
+/** The Badshahi Masjid behind the first screen. A picture is shown until the moving view is ready, or when it cannot run. Phones blend pictures of the 3D model instead of building it. */
 export function Masjid() {
   const canvas = useRef<HTMLCanvasElement>(null), [ready, setReady] = useState(false);
   useEffect(() => {
-    let gone = false, stop: (() => void) | undefined;
+    let gone = false, stop: (() => void) | undefined; const box = canvas.current!.closest("section")!;
+    // Without a moving view there is nothing to scroll through, so the first screen gets its normal height
+    const still = () => { if (!gone && scrollY < 50) box.dataset.still = ""; };
+    if (slowNet()) { still(); return; }
+    if (matchMedia("(max-width: 700px)").matches) { stop = startPhoneMasjid(canvas.current!, box, () => setReady(true), still); return stop; }
     // The 3D scene is the biggest download, so the page itself comes first
-    const begin = () => slowNet() ? undefined : import("@/scene/masjid").then(({ startMasjid }) => { if (gone || !canvas.current) return; stop = startMasjid(canvas.current, canvas.current.closest("section")!); setReady(true); }).catch(() => undefined);
+    const begin = () => import("@/scene/masjid").then(({ startMasjid }) => { if (gone || !canvas.current) return; stop = startMasjid(canvas.current, box); setReady(true); }).catch(still);
     if (document.readyState === "complete") void begin(); else addEventListener("load", begin, { once: true });
     return () => { gone = true; removeEventListener("load", begin); stop?.(); };
   }, []);

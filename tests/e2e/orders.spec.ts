@@ -56,7 +56,7 @@ test("the admin changes the delivery price and turns cash on delivery off and on
   const save = async (answer: string | RegExp) => { await admin.getByRole("button", { name: "Save settings" }).click(); await expect(admin.getByText(answer)).toBeVisible(); };
   await admin.goto("/admin/settings"); const fee = await admin.getByLabel("Delivery fee in rupees").inputValue(), free = await admin.getByLabel("Free delivery from").inputValue(), old = await number.inputValue();
   await me.goto("/p/everyday-plain"); await me.getByText("Cotton", { exact: true }).click(); await me.getByRole("button", { name: "Buy now" }).click(); await me.waitForURL("**/checkout"); const late = await me.context().newPage(); await late.goto("/checkout"); await late.getByLabel("Address").fill("House 5, Street 9, Cantt");
-  await cash.uncheck(); await admin.getByLabel("JazzCash online").uncheck(); await number.fill(""); await save("Customers need a way to pay");
+  await cash.uncheck(); for (const way of ["Bank transfer", "JazzCash online"]) await admin.getByLabel(way).uncheck(); await number.fill(""); await save("Customers need a way to pay");
   await admin.goto("/admin/settings"); await expect(cash).toBeChecked(); await cash.uncheck(); await number.fill("0300 1112223"); await save("The shop is updated");
   await late.getByRole("radio", { name: "Cash on delivery" }).check(); await late.getByRole("button", { name: /Place order/ }).click(); await expect(late.getByText("This way to pay is not available now")).toBeVisible(); // a page from before the change
   await admin.reload(); await expect(cash).not.toBeChecked(); await admin.getByLabel("Delivery fee in rupees").fill("375"); await admin.getByLabel("Free delivery from").fill("0"); await save("The shop is updated");

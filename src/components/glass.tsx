@@ -36,6 +36,10 @@ export function LiquidGlass() {
       svg.append(f); return f;
     };
     const tidy = () => { const used = new Set(known.values()); for (const [k, f] of filters) if (!used.has(k)) { f.remove(); filters.delete(k); } };
+    // One new filter a frame, and only for glass near the screen, so that a phone is never stopped by them
+    const todo = new Set<HTMLElement>(); let turn = 0;
+    const work = () => { turn = 0; const size = filters.size; for (const el of todo) { todo.delete(el); build(el); if (filters.size > size) break; } if (todo.size) turn = requestAnimationFrame(work); };
+    const ask = (el: HTMLElement) => { todo.add(el); turn ||= requestAnimationFrame(work); };
     const build = (el: HTMLElement) => {
       const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight); if (w < 8 || h < 8) return;
       const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2), blur = Number(el.dataset.blur ?? (el.matches(".blob") ? 0.5 : h < 90 ? 3 : 5)), key = `${w} ${h} ${r} ${blur}`; if (known.get(el) === key) return;
@@ -43,10 +47,11 @@ export function LiquidGlass() {
       known.set(el, key); el.style.setProperty("--lens", `url(#${filters.get(key)!.id}) saturate(1.12)`); tidy();
     };
     // The sliding pill changes size on every frame, so it is measured again when it rests.
-    const ro = new ResizeObserver((es) => es.forEach(({ target }) => { const el = target as HTMLElement; if (!known.get(el)) return build(el); clearTimeout(late.get(el)); late.set(el, window.setTimeout(build, 90, el)); }));
-    const scan = () => { let gone = false; for (const el of known.keys()) if (!el.isConnected) { known.delete(el); late.delete(el); ro.unobserve(el); gone = true; } if (gone) tidy(); document.querySelectorAll<HTMLElement>(glass).forEach((el) => { if (!known.has(el)) { known.set(el, ""); ro.observe(el); } }); };
+    const ro = new ResizeObserver((es) => es.forEach(({ target }) => { const el = target as HTMLElement; if (!known.get(el)) return ask(el); clearTimeout(late.get(el)); late.set(el, window.setTimeout(ask, 90, el)); }));
+    const near = new IntersectionObserver((es) => es.forEach(({ target, isIntersecting }) => { if (isIntersecting) { near.unobserve(target); ro.observe(target); } }), { rootMargin: "400px" });
+    const scan = () => { let gone = false; for (const el of known.keys()) if (!el.isConnected) { known.delete(el); late.delete(el); todo.delete(el); near.unobserve(el); ro.unobserve(el); gone = true; } if (gone) tidy(); document.querySelectorAll<HTMLElement>(glass).forEach((el) => { if (!known.has(el)) { known.set(el, ""); near.observe(el); } }); };
     scan(); let wait = 0; const mo = new MutationObserver(() => { cancelAnimationFrame(wait); wait = requestAnimationFrame(scan); }); mo.observe(document.body, { childList: true, subtree: true });
-    return () => { off(); mo.disconnect(); ro.disconnect(); cancelAnimationFrame(wait); late.forEach((t) => clearTimeout(t)); for (const el of known.keys()) el.style.removeProperty("--lens"); delete document.documentElement.dataset.lens; svg.remove(); };
+    return () => { off(); mo.disconnect(); ro.disconnect(); near.disconnect(); cancelAnimationFrame(wait); cancelAnimationFrame(turn); late.forEach((t) => clearTimeout(t)); for (const el of known.keys()) el.style.removeProperty("--lens"); delete document.documentElement.dataset.lens; svg.remove(); };
   }, []);
   return null;
 }

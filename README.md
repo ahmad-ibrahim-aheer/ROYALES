@@ -93,10 +93,11 @@ src
 │   ├── actions       everything a form can do, checked on the server
 │   └── api           live updates, view counts, JazzCash answers
 ├── components        glass, sliding pill, gallery, silk, masjid, forms, charts
-├── scene             the 3D masjid, the moving cloth and the wall of reviews
+├── scene             the 3D masjid (phones blend pictures of it), the moving cloth and the wall of reviews
 ├── lib               prices, checkout, login, payments, analytics
 └── db                tables, setup and demo items
 drizzle               database changes, in order
+scripts               takes the pictures of the masjid for phones
 tests                 unit tests and browser tests
 ```
 
