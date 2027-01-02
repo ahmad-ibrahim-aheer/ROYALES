@@ -20,6 +20,8 @@ export const statusLabel: Record<string, string> = {
   cod: "Cash on delivery", jazzcash_transfer: "JazzCash transfer", jazzcash_gateway: "JazzCash online", bank_transfer: "Bank transfer",
 };
 export const isTransfer = (method: string) => method === "jazzcash_transfer" || method === "bank_transfer";
+/** An order number as people type it, such as "ry 7k3m9qxt" or only "7K3M9QXT", in the way it is saved. */
+export const orderNo = (s: string) => `RY-${s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(-8)}`;
 /** Opens a WhatsApp chat with a Pakistani mobile number such as 03001234567. */
 export const whatsapp = (phone: string, text?: string) => `https://wa.me/92${phone.slice(1)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 /** An item that is not in stock can still be ordered when the shop takes pre-orders for it. */

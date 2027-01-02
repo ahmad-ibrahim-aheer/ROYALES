@@ -5,6 +5,7 @@ import { cancelMyOrder, changePayment, sendTransferId } from "@/app/actions/shop
 import { ActionForm, PayOnline } from "@/components/client";
 import { Count } from "@/components/counting";
 import { OrderSum, PayWays } from "@/components/orders";
+import { MatchParcel } from "@/components/parcel";
 import { Steps } from "@/components/track";
 import { Field, Status } from "@/components/ui";
 import { categories, getDb, orderItems, orders, products, reviews } from "@/db";
@@ -26,6 +27,7 @@ export default async function Order({ params, searchParams }: { params: Promise<
     <div className="stack" style={{ gap: ".5rem" }}><h1>Order {o.publicId}</h1><div className="row"><Status s={o.status} /><Status s={o.paymentStatus} /><span className="muted">{dayTime(o.createdAt)}</span></div></div>
     <div className="cols"><div className="stack-lg">
       {o.status !== "cancelled" && <Steps status={o.status} courier={o.courier} tracking={o.trackingNumber} />}
+      {["shipped", "delivered"].includes(o.status) && <MatchParcel number={o.publicId} />}
       {sold.length > 0 && <section className="stack"><h2>How do you like it?</h2><p className="muted">Your review helps other customers to choose.</p><ul className="stack">{sold.map((p) => <li key={p.id} className="row between"><span>{p.name}</span><Link className="btn line sm" href={`/p/${p.slug}#review`}>{p.written ? "Change your review" : "Write a review"}</Link></li>)}</ul></section>}
       {o.status === "pending" && s.whatsapp && <div><a className="btn line" href={whatsapp(s.whatsapp, `Hello, I want to confirm my order ${o.publicId} for ${rs(o.total)}.`)} target="_blank" rel="noopener noreferrer">Confirm on WhatsApp</a></div>}
       {open && isTransfer(o.paymentMethod) && <section className="stack"><h2>{bank ? "Pay by bank transfer" : "Pay with JazzCash"}</h2>

@@ -9,7 +9,7 @@ import { moveOrder } from "@/lib/checkout";
 import { claim, handlerOf } from "@/lib/handler";
 import { UserError } from "@/lib/errors";
 import { f, parse, safe } from "@/lib/form";
-import { statusLabel } from "@/lib/format";
+import { orderNo, statusLabel } from "@/lib/format";
 import { mailOrder } from "@/lib/order-mail";
 import { allow } from "@/lib/rate";
 
@@ -59,13 +59,13 @@ export const mailAgain = safe(async (fd) => {
 });
 
 export type Tracked = { error?: string; order?: { number: string; status: string; courier: string; tracking: string } } | null;
-/** Anyone with the order number and its mobile number can see where an order is, and nothing else about it. */
+/** Anyone with the order number can see where an order is, and nothing else about it: no name, phone, address or items. */
 export async function trackOrder(_: Tracked, fd: FormData): Promise<Tracked> {
   try {
     if (!(await allow("track", await clientIp(), 20, 600))) throw new UserError("Too many tries. Wait a few minutes.");
-    const v = parse(z.object({ order: f.text("Order number", 20).transform((s) => s.toUpperCase()), phone: f.phone }), fd);
-    const [o] = await (await getDb()).select().from(orders).where(and(eq(orders.publicId, v.order), eq(orders.phone, v.phone)));
-    if (!o) throw new UserError("We did not find this order. Check the order number and the mobile number.");
+    const v = parse(z.object({ order: f.text("Order number", 20).transform(orderNo) }), fd);
+    const [o] = await (await getDb()).select().from(orders).where(eq(orders.publicId, v.order));
+    if (!o) throw new UserError("We did not find this order. Check the number and try again.");
     return { order: { number: o.publicId, status: o.status, courier: o.courier, tracking: o.trackingNumber } };
   } catch (e) { if (e instanceof UserError) return { error: e.message }; throw e; }
 }

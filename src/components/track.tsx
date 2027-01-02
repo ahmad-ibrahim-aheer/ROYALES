@@ -14,7 +14,6 @@ export function TrackForm({ order }: { order?: string }) {
   const [state, run, busy] = useActionState(trackOrder, null);
   return <><form className="form" action={run} style={{ maxWidth: 420 }}>
     <div className="field"><label htmlFor="t-order">Order number</label><input id="t-order" name="order" defaultValue={order} placeholder="RY-7K3M9QXT" autoCapitalize="characters" autoComplete="off" maxLength={20} required /></div>
-    <div className="field"><label htmlFor="t-phone">Mobile number of the order</label><input id="t-phone" name="phone" type="tel" autoComplete="tel" placeholder="0300 1234567" required /></div>
     {state?.error && <p className="msg bad" role="alert">{state.error}</p>}
     <button className="btn" disabled={busy}>{busy ? <><span className="spin" /> Please wait…</> : "Track order"}</button></form>
     {state?.order && <section className="box stack" role="status"><h2>Order {state.order.number}</h2><Steps {...state.order} /></section>}</>;

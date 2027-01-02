@@ -13,6 +13,7 @@ import { ActionForm, ContactLink } from "./client";
 import { HandledBy, Handler } from "./handler";
 import { Liquid } from "./liquid";
 import { OrderSum } from "./orders";
+import { ParcelLabel } from "./parcel";
 import { Empty, Field, Status } from "./ui";
 
 /* Orders for the admin and the staff. The pages check who may see them. */
@@ -28,7 +29,7 @@ export async function OrderTable({ me, base, asked }: { me: User; base: string; 
     {rows.length ? <div className="scroll"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>City</th><th>Handled by</th><th>Status</th><th>Payment</th>{me.role === "admin" && <th className="r">Total</th>}</tr></thead><tbody>{rows.map((o) => <tr key={o.id}><td><Link href={`${base}/${o.id}`}>{o.publicId}</Link></td><td>{dayTime(o.createdAt)}</td><td>{o.name}</td><td>{o.city}</td><td><HandledBy id={o.handler} name={o.handlerName} me={me} /></td><td><Status s={o.status} /></td><td><Status s={o.paymentStatus} /></td>{me.role === "admin" && <td className="r">{rs(o.total)}</td>}</tr>)}</tbody></table></div> : <Empty text="No orders here." />}</div>;
 }
 
-const Track = ({ o }: { o: typeof orders.$inferSelect }) => <div className="two"><Field label="Courier" name="courier" defaultValue={o.courier} placeholder="TCS, Leopards, M&P" maxLength={40} /><Field label="Tracking number" name="trackingNumber" defaultValue={o.trackingNumber} maxLength={40} /></div>;
+const Track = ({ o }: { o: typeof orders.$inferSelect }) => <div className="two"><Field label="Courier" name="courier" defaultValue={o.courier} placeholder="TCS, Leopards, M&P" maxLength={40} /><Field label="Tracking number" hint="The one the courier company gives you. Leave empty if there is none." name="trackingNumber" defaultValue={o.trackingNumber} maxLength={40} /></div>;
 export async function OrderDesk({ me, base, param }: { me: User; base: string; param: string }) {
   const id = Number(param), db = await getDb();
   const [o] = Number.isSafeInteger(id) && id < 2 ** 31 ? await db.select().from(orders).where(eq(orders.id, id)) : [];
@@ -45,6 +46,7 @@ export async function OrderDesk({ me, base, param }: { me: User; base: string; p
         {steps.map((x) => <ActionForm key={x} action={setOrderStatus} submit={verb[x]} kind={`btn ${x === "cancelled" ? "line" : ""}`} confirm={x === "cancelled" ? "Cancel this order? The items go back into stock." : undefined}>{hidden}<input type="hidden" name="to" value={x} />
           {x === "confirmed" && o.paymentMethod === "cod" && <label className="tick"><input type="checkbox" name="spoken" required /> I contacted the customer, and they want this order</label>}{x === "shipped" && <Track o={o} />}</ActionForm>)}
         {!steps.length && <p className="muted">This order is finished.</p>}</section>
+      {["confirmed", "shipped"].includes(o.status) && <ParcelLabel number={o.publicId} shop={s.businessName} from={[s.businessAddress, s.contactPhone || s.whatsapp].filter(Boolean).join(", ")} name={o.name} phone={o.phone} address={`${o.address}, ${o.city}`} pay={o.paymentStatus === "paid" ? "Paid. Collect nothing." : o.paymentMethod === "cod" ? `Collect ${rs(o.total)} in cash` : "Payment not received yet"} />}
       {o.status === "shipped" && <section className="stack"><h2>Tracking</h2><ActionForm action={saveTracking} submit="Save tracking" kind="btn line">{hidden}<Track o={o} /></ActionForm></section>}
       <section className="stack"><h2>Payment</h2><p>{statusLabel[o.paymentMethod]}</p>
         {o.transferId && <p>Transaction ID: <strong>{o.transferId}</strong></p>}

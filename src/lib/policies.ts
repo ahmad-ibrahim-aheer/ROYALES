@@ -26,7 +26,7 @@ In Sargodha orders usually arrive ${s.localDeliveryTime} after you confirm, and 
 
 ## Tracking
 
-When your order is on its way, you get an email. You can follow it any time on the [tracking page](/track) with your order number and mobile number.` },
+When your order is on its way, you get an email. You can follow it any time on the [tracking page](/track) with your order number. The same number is on your parcel, so you can check that it is yours.` },
     returns: { title: "Returns and exchange", about: `How to return or exchange an item you bought from ${name}`, body: `## Wrong or damaged items
 
 If you get a wrong or damaged item, send us a photo on WhatsApp as soon as you can. We exchange it or give your money back, and we pay for the delivery. This also counts when the cloth is not the colour you ordered.

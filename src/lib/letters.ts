@@ -6,11 +6,12 @@ import type { Settings } from "./settings";
 type Order = typeof orders.$inferSelect;
 const safe = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const first = (name: string) => name.split(" ")[0];
+const sameNo = (o: Order) => `The number on your parcel is the same as your order number: ${o.publicId}. Please check it when the parcel arrives.`;
 /** What the shop writes to a customer when an order reaches a state. No letter for the other states. */
 const news: Partial<Record<Order["status"], (o: Order) => { subject: string; text: string[] }>> = {
   pending: (o) => ({ subject: `We got your order ${o.publicId}`, text: ["Thank you for your order.", `Our salesman will contact you on WhatsApp or by phone at ${o.phone} to confirm it. We send your order after that.`] }),
-  confirmed: (o) => ({ subject: `Your order ${o.publicId} is confirmed`, text: ["Your order is confirmed. We are getting it ready and will email you when it is on its way."] }),
-  shipped: (o) => ({ subject: `Your order ${o.publicId} is on its way`, text: [o.trackingNumber ? `Your order is on its way with ${o.courier || "our courier"}. The tracking number is ${o.trackingNumber}.` : "Your order is on its way.", ...(o.paymentMethod === "cod" ? [`Please keep ${rs(o.total)} ready for the rider.`] : [])] }),
+  confirmed: (o) => ({ subject: `Your order ${o.publicId} is confirmed`, text: ["Your order is confirmed. We are getting it ready and will email you when it is on its way.", sameNo(o)] }),
+  shipped: (o) => ({ subject: `Your order ${o.publicId} is on its way`, text: [o.trackingNumber ? `Your order is on its way with ${o.courier || "our courier"}. The tracking number is ${o.trackingNumber}.` : "Your order is on its way.", ...(o.paymentMethod === "cod" ? [`Please keep ${rs(o.total)} ready for the rider.`] : []), sameNo(o)] }),
   cancelled: (o) => ({ subject: `Your order ${o.publicId} is cancelled`, text: ["Your order is cancelled. If you did not expect this, please contact us."] }),
 };
 export function letter(o: Order, items: (typeof orderItems.$inferSelect)[], s: Settings, site: string) {
@@ -29,5 +30,5 @@ export const whatsappText = (o: Order, s: Settings) => {
   const hello = `Hello ${first(o.name)}, this is ${s.businessName}.`, about = `your order ${o.publicId} for ${rs(o.total)}`;
   return o.status === "pending" ? `${hello} We got ${about}, ${statusLabel[o.paymentMethod].toLowerCase()}, to ${o.address}, ${o.city}. Do you confirm it?`
     : o.status === "confirmed" ? `${hello} ${about[0].toUpperCase()}${about.slice(1)} is confirmed. We will tell you when it is on its way.`
-    : o.status === "shipped" ? `${hello} ${about[0].toUpperCase()}${about.slice(1)} is on its way${o.trackingNumber ? ` with ${o.courier || "our courier"}, tracking number ${o.trackingNumber}` : ""}.` : `${hello} This is about ${about}.`;
+    : o.status === "shipped" ? `${hello} ${about[0].toUpperCase()}${about.slice(1)} is on its way${o.trackingNumber ? ` with ${o.courier || "our courier"}, tracking number ${o.trackingNumber}` : ""}. The same order number is on the parcel.` : `${hello} This is about ${about}.`;
 };

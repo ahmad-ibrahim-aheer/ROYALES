@@ -126,6 +126,8 @@ tests                 unit tests and browser tests
 3. For cash on delivery, staff tick that they contacted the customer, then press **Confirm order**. The customer gets a second email.
 4. Staff add the courier and tracking number and press **Mark as shipped**. The customer gets them by email and on `/track`.
 
+One number is used everywhere: the order number (like RY-7K3M9QXT) is made when the customer places the order, tracks it on the home page and on `/track`, and is printed on the parcel label. After the parcel arrives, the customer compares both numbers on the page of the order.
+
 The site cannot send WhatsApp messages by itself. That needs a paid WhatsApp Business API account.
 
 **Order emails** are sent through Gmail. Turn on 2-step verification in your Google account, make an app password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), and add these two settings in Vercel. Then press **Send me a test email** in **Admin > Settings**.
