@@ -7,6 +7,7 @@ import { actionUser, type User } from "@/lib/auth";
 import { changed, siteUrl } from "@/lib/changed";
 import { hashPassword, sha256, token } from "@/lib/crypto";
 import { UserError } from "@/lib/errors";
+import { savedTailors } from "@/lib/choice";
 import { f, parse, safe } from "@/lib/form";
 import { colourList, rs, sizeList, slugify } from "@/lib/format";
 import { saveImage } from "@/lib/images";
@@ -27,7 +28,8 @@ export const saveProduct = safe(async (fd) => {
     name: f.text("Name", 100), description: f.optional("Description", 3000), price: f.int("Price", 1, 10_000_000),
     stock: f.int("Stock", 0, 1_000_000), sizes: list("Sizes", 200, 20), materials: list("Materials", 400, 40), stitch: f.check, preorder: f.check,
     colours: list("Colours", 1000, 38).refine((s) => sizeList(s).every((x) => /^[^#]*[^#\s] #[0-9a-f]{6}$/i.test(x)), "Give every colour a name.").refine((s) => new Set(colourList(s).map((c) => c.name)).size === colourList(s).length, "Two colours have the same name."), categoryId: z.coerce.number("Choose a category.").int().positive("Choose a category."), featured: f.check, hidden: f.check,
-  }).refine((x) => !x.stitch || x.sizes, "Add the sizes that a tailor can stitch."), fd);
+  }), fd);
+  if (v.stitch && !v.sizes && (await getSettings()).tailoring) throw new UserError("Add the sizes that a tailor can stitch.");
   const imageId = id ? await saveImage(fd.get("image")) : undefined;
   const values = { ...v, ...(imageId ? { imageId, art: null } : {}) };
   const db = await getDb();
@@ -187,7 +189,7 @@ export const saveShopSettings = safe(async (fd) => {
   const me = await actionUser("admin");
   const phone = z.union([z.literal(""), f.phone], "Enter a mobile number like 0300 1234567.");
   const v = parse(z.object({
-    announcement: f.optional("Announcement", 140), shipping: money("Delivery fee"), freeShippingOver: money("Free delivery amount"), stitching: money("Tailoring price"), tailors: list("Tailors", 600, 60),
+    announcement: f.optional("Announcement", 140), shipping: money("Delivery fee"), freeShippingOver: money("Free delivery amount"),
     instagram: f.optional("Instagram", 60).transform((s) => s.replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/^@/, "").replace(/[/?].*$/, "")).pipe(z.string().regex(/^[\w.]*$/, "Enter only the Instagram name, like the_royales.4.")), whatsapp: phone, contactPhone: phone, contactEmail: z.union([z.literal(""), f.email], "Enter a valid email address."),
     payCod: onOff, payJazzcash: onOff, payBank: onOff, payOnline: onOff, jazzcashNumber: phone, jazzcashTitle: f.optional("Account name", 80),
     bankName: f.optional("Bank", 60), bankTitle: f.optional("Account name", 80), bankAccount: f.optional("Account number", 40).transform((s) => s.replace(/\s/g, "").toUpperCase()).pipe(z.string().regex(/^[A-Z0-9-]*$/, "Enter the account number or IBAN with letters and numbers only.")),
@@ -198,6 +200,13 @@ export const saveShopSettings = safe(async (fd) => {
   await saveSettings(v);
   await changed(me, `Changed shop settings${v.jazzcashNumber ? ` (JazzCash number ends in ${v.jazzcashNumber.slice(-4)})` : ""}`);
   return { ok: "Saved. The shop is updated." };
+});
+const tailorRows = z.array(z.object({ name: f.text("Name of the tailor", 60), price: z.number().int("Enter whole rupees for the tailors.").min(0, "A price cannot be below 0.").max(1_000_000, "A tailor price is too high.").nullable(), about: f.optional("Details of the tailor", 200) })).max(20, "You can add up to 20 tailors.").refine((t) => new Set(t.map((x) => x.name)).size === t.length, "Two tailors have the same name.");
+export const saveTailors = safe(async (fd) => {
+  const me = await actionUser("admin"), v = parse(z.object({ tailoring: onOff, stitching: money("Stitching price"), tailors: z.string().max(20_000).startsWith("[").transform((s, c) => { try { return JSON.parse(s); } catch { c.addIssue({ code: "custom", message: "Reload the page and try again." }); return z.NEVER; } }).pipe(tailorRows).transform((t) => JSON.stringify(t)) }), fd);
+  if (v.tailoring && !savedTailors(v.tailors).length) throw new UserError("Add a tailor first, or turn stitching off.");
+  await saveSettings(v); await changed(me, `Changed the tailors (stitching is ${v.tailoring ? "on" : "off"})`);
+  return { ok: `Saved. Stitching is ${v.tailoring ? "on" : "off"} in the shop.` };
 });
 export const testMail = safe(async () => {
   const me = await actionUser("admin"), { businessName: from } = await getSettings(), text = "This is a test. The emails of your shop work.";

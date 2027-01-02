@@ -16,7 +16,7 @@ test("shop and account pages work on phone and desktop", async ({ page }) => {
   await visit(page, ["/account", "/account/orders", "/account/likes", "/account/history", "/account/shares", "/account/profile", "/cart"]);
 });
 test("panel pages work on phone and desktop", async ({ browser }) => {
-  const p = await team(browser); await visit(p, ["/admin", "/admin?days=365&city=Lahore", "/admin/orders", "/admin/orders/1", "/admin/products", "/admin/products/1", "/admin/categories", "/admin/sales", "/admin/customers", "/admin/staff", "/admin/activity", "/admin/settings", "/staff", "/staff/orders", "/staff/orders/1", "/staff/security", "/admin/reviews"]);
+  const p = await team(browser); await visit(p, ["/admin", "/admin/tailors", "/admin?days=365&city=Lahore", "/admin/orders", "/admin/orders/1", "/admin/products", "/admin/products/1", "/admin/categories", "/admin/sales", "/admin/customers", "/admin/staff", "/admin/activity", "/admin/settings", "/staff", "/staff/orders", "/staff/orders/1", "/staff/security", "/admin/reviews"]);
   // a long email is cut short and does not stretch the account box
   expect(await p.evaluate(() => { const box = document.querySelector(".me")!; document.querySelector(".who p:last-child")!.textContent = "a-very-long-name-of-somebody@example.com"; return box.scrollWidth - box.clientWidth; })).toBe(0);
   await visit(await team(browser, "STAFF"), ["/staff", "/staff/orders", "/staff/orders/1", "/admin/products", "/admin/products/1", "/admin/sales", "/admin/customers"]);

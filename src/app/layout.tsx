@@ -12,7 +12,7 @@ const poster = Abril_Fatface({ subsets: ["latin"], weight: "400", variable: "--p
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "Royale | Unstitched suits and shalwar qameez for men", template: "%s | Royale" },
-  description: "Royale, also called The Royale: unstitched suits and clothes for a men's shalwar qameez, with tailoring. Delivery in Sargodha and all over Pakistan.",
+  description: "Royale, also called The Royale: unstitched suits and clothes for a men's shalwar qameez. Delivery in Sargodha and all over Pakistan.",
   verification: { google: "eEL8VaAuqxqRalVxhq7XC6l_lEW4JTLFH_VPmq8Sjr0" },
 };
 export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#e6e6e3" }, { media: "(prefers-color-scheme: dark)", color: "#070707" }] };

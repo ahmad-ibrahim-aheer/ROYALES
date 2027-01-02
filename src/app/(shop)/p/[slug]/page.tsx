@@ -14,6 +14,7 @@ import { Icon } from "@/components/icons";
 import { ActionForm, LikeButton, ShareRow, TrackView } from "@/components/client";
 import { Price, ProductGrid } from "@/components/ui";
 import { products } from "@/db";
+import { tailorsFor } from "@/lib/choice";
 import { getProduct, listProducts } from "@/lib/catalog";
 import { getUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/changed";
@@ -35,7 +36,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const { s } = await searchParams, sizes = sizeList(p.sizes), slides = slidesOf(p), silk = silkOf(p);
   const user = await getUser();
   const [shop, liked, more, said, may, mine] = await Promise.all([getSettings(), likedIds(), listProducts({ nearTo: p.categoryId, limit: 4, where: ne(products.id, p.id) }), itemReviews(p.id), user && received(user.id, p.id), user && myReview(user.id, p.id)]);
-  const tailors = p.stitch ? sizeList(shop.tailors) : [];
+  const tailors = tailorsFor(p, shop);
   const url = `${siteUrl()}/p/${p.slug}`, state = stockState(p), free = Number(shop.freeShippingOver);
   return <div>
     <Count hit={{ event: "view_item", value: p.final, items: [{ id: p.id, name: p.name, qty: 1 }] }} />
@@ -51,7 +52,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         {state === "Pre-order" && <p className="msg">This item is not in stock yet. Order it now, and we tell you the expected date before we confirm.</p>}
         {state !== "Sold out" && <ActionForm action={addToCart} className="form" submit="Add to cart" extra="Buy now">
           <input type="hidden" name="productId" value={p.id} />
-          <Choices colours={colourList(p.colours)} materials={sizeList(p.materials)} sizes={p.stitch && !tailors.length ? [] : sizes} tailors={tailors.length ? tailors : undefined} stitching={Number(shop.stitching)} price={p.final} max={p.preorder ? 20 : Math.min(20, p.stock)} />
+          <Choices colours={colourList(p.colours)} materials={sizeList(p.materials)} sizes={p.stitch && !tailors.length ? [] : sizes} tailors={tailors} price={p.final} max={p.preorder ? 20 : Math.min(20, p.stock)} />
         </ActionForm>}
         <div className="row">{shop.whatsapp && <a className="btn line" href={whatsapp(shop.whatsapp, `Hello, I want to order ${p.name} for ${rs(p.final)}. ${url}`)} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" size={20} />Order on WhatsApp</a>}</div>
         <ul className="terms small">{shop.payCod && <li><strong>Cash on delivery</strong> all over Pakistan</li>}{inAdvance(shop) && <li><strong>Pay in advance</strong> with {inAdvance(shop)}</li>}<li><strong>Delivery</strong> {rs(Number(shop.shipping))}{free > 0 && `, free from ${rs(free)}`}, {shop.deliveryTime}</li><li><Link href="/policies/returns">Returns and exchange</Link></li></ul>

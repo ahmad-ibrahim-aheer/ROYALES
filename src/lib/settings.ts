@@ -5,7 +5,8 @@ export const defaults = {
   announcement: "Free delivery on orders over Rs 5,000",
   shipping: "250",
   freeShippingOver: "5000",
-  /** Price to stitch one piece, and who can stitch it. Without tailors, stitching is not offered. */
+  /** Stitching: "1" is on, empty is off. Then the normal price for one piece and the tailors, see savedTailors in choice.ts. */
+  tailoring: "1",
   stitching: "2500",
   tailors: "",
   instagram: "the_royales.4",

@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { cartItems, categories, getDb, orderItems, orders, payments, products, sales, users, type DB } from "@/db";
 import { getProduct, listProducts } from "@/lib/catalog";
-import { choiceProblem } from "@/lib/choice";
+import { choiceProblem, stitchPrice, tailoring, tailorsOf } from "@/lib/choice";
+import { policy } from "@/lib/policies";
 import { moveOrder, placeOrder } from "@/lib/checkout";
 import { checkTotp, decrypt, encrypt, hashPassword, totpCode, verifyPassword } from "@/lib/crypto";
 import { finishPayment, sign, signatureOk, startPayment } from "@/lib/jazzcash";
@@ -87,6 +88,13 @@ describe("cloth and stitching", () => {
     expect(choiceProblem(item, ok, tailored)).toBeUndefined(); expect(choiceProblem(item, { ...ok, size: "M", tailor: "Aslam" }, tailored)).toBeUndefined();
     for (const [x, what] of [[{ colour: "Pink" }, "colour"], [{ material: "" }, "material"], [{ tailor: "Me", size: "M" }, "tailor"], [{ tailor: "Aslam" }, "size"], [{ size: "M" }, "size"]] as const) expect(choiceProblem(item, { ...ok, ...x }, tailored)).toContain(what);
     expect(choiceProblem({ ...item, stitch: false }, { ...ok, size: "M", tailor: "Aslam" }, tailored)).toContain("tailor");
+  });
+  it("uses a tailor's own price, and sells only cloth when stitching is off", async () => {
+    const own = { ...tailored, tailors: JSON.stringify([{ name: "Aslam", price: 4000, about: "Ready in 5 days" }, { name: "Rafiq", price: null, about: "" }]) }, off = { ...own, tailoring: "" }, item = { colours: "", materials: "", sizes: "M", stitch: true }, pickOf = (tailor: string) => ({ colour: "", material: "", size: tailor && "M", tailor });
+    expect([tailoring({ tailor: "Aslam" }, own), tailoring({ tailor: "Rafiq" }, own), tailoring({ tailor: "" }, own)]).toEqual([4000, 2500, 0]); expect(stitchPrice(tailorsOf(own))).toBe("from Rs 2,500"); expect(stitchPrice(tailorsOf(tailored))).toBe("Rs 2,500");
+    expect(tailorsOf(off)).toEqual([]); expect(choiceProblem(item, pickOf("Aslam"), own)).toBeUndefined(); expect(choiceProblem(item, pickOf("Aslam"), off)).toContain("do not stitch"); expect(choiceProblem(item, pickOf(""), off)).toBeUndefined();
+    for (const slug of ["shipping", "returns", "privacy", "terms"]) expect(JSON.stringify(policy(slug, off))).not.toMatch(/stitch|tailor/i); expect(JSON.stringify(policy("returns", own))).toContain("Stitched clothes");
+    await pick({ size: "M", tailor: "Aslam" }); await expect(buy(5250, off)).rejects.toThrow("the way you chose it"); await buy(5000, own); expect((await db.select().from(orderItems)).at(-1)).toMatchObject({ tailor: "Aslam", stitching: 4000 });
   });
   it("stops the order when the tailoring price or the tailor changed", async () => {
     await pick({ size: "M", tailor: "Aslam" });

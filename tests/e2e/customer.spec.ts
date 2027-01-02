@@ -25,7 +25,7 @@ test("customer likes, shares, history, cart, JazzCash transfer and analytics", a
   await me.goto("/account/shares"); await expect(me.getByRole("row", { name: /Winter Warm Copied link .* 1$/ })).toBeVisible();
 
   await me.goto("/p/winter-warm"); await me.getByLabel("Olive").check(); await me.getByText("Khaddar", { exact: true }).click(); await expect(me.getByText("Tailor", { exact: true })).toHaveCount(0);
-  await me.getByRole("radio", { name: /^Stitched/ }).check(); await me.getByText("M", { exact: true }).click(); await me.getByText("Master Rafiq").click(); await me.getByLabel("Quantity").fill("2"); await expect(me.locator(".details .total")).toContainText("Rs 20,800");
+  await me.getByRole("radio", { name: /^Stitched/ }).check(); await me.getByText("M", { exact: true }).click(); await me.getByRole("radio", { name: "Master Rafiq" }).check(); await me.getByLabel("Quantity").fill("2"); await expect(me.locator(".details .total")).toContainText("Rs 20,800");
   await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
   await me.goto("/p/everyday-plain"); await me.getByText("Lawn", { exact: true }).click(); await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart.")).toBeVisible();
   await me.goto("/cart"); await me.getByRole("listitem").filter({ hasText: "Everyday Plain" }).getByRole("button", { name: "Save for later" }).click();
@@ -79,4 +79,17 @@ test("buy now goes to the checkout, and does not add the item twice", async ({ b
   await choose("Buy now"); await me.waitForURL("**/checkout"); await expect(me.locator(".sum")).toContainText("1 × Everyday Plain");
   await choose("Add to cart"); await expect(me.getByText("Added to your cart.")).toBeVisible(); await me.getByRole("button", { name: "Buy now" }).click(); await me.waitForURL("**/checkout"); await expect(me.locator(".sum")).toContainText("2 × Everyday Plain");
   await me.getByLabel("Address").fill("House 5, Street 9, Cantt"); await me.getByRole("button", { name: /Place order/ }).click(); await expect(me.getByText("Your order is placed")).toBeVisible();
+});
+test("the admin changes the tailors, and turns stitching off and on", async ({ browser }) => {
+  const admin = await team(browser), me = await customer(browser, "Stitch Off"), toggle = admin.getByRole("switch", { name: "Offer stitching in the shop" }), save = async (text: string) => { await admin.getByRole("button", { name: "Save tailors" }).click(); await expect(admin.getByText(text)).toBeVisible(); };
+  await admin.goto("/admin/tailors"); await expect(toggle).toBeChecked(); await expect(admin.getByLabel("Name", { exact: true })).toHaveCount(3);
+  await admin.getByLabel("Normal stitching price").fill("2600"); await admin.getByLabel("Own price in rupees").first().fill("4000"); await admin.getByLabel("Details for customers").first().fill("Ready in 5 days"); await admin.getByRole("button", { name: "Remove tailor 3" }).click();
+  await admin.getByRole("button", { name: "Add a tailor" }).click(); await admin.getByLabel("Name", { exact: true }).last().fill("Master Aslam"); await save("Two tailors have the same name."); await admin.getByLabel("Name", { exact: true }).last().fill("Master Bashir"); await save("Stitching is on in the shop.");
+  await me.goto("/p/winter-warm"); await expect(me.getByText("+ from Rs 2,600")).toBeVisible(); await me.getByLabel("Olive").check(); await me.getByText("Khaddar", { exact: true }).click(); await me.getByRole("radio", { name: /^Stitched/ }).check(); await me.getByText("M", { exact: true }).click();
+  await expect(me.getByText("Ready in 5 days")).toBeVisible(); await me.getByRole("radio", { name: /Master Bashir/ }).check(); await expect(me.locator(".details .sum")).toContainText("Rs 2,600"); await me.getByRole("radio", { name: /Master Aslam/ }).check(); await expect(me.locator(".details .sum")).toContainText("Rs 4,000");
+  await me.getByRole("button", { name: "Add to cart" }).click(); await expect(me.getByText("Added to your cart")).toBeVisible(); await me.goto("/cart"); await expect(me.getByText("Tailoring Rs 4,000")).toBeVisible();
+  await toggle.uncheck(); await save("Stitching is off in the shop."); await admin.reload(); await expect(toggle).not.toBeChecked(); await expect(admin.getByLabel("Name", { exact: true })).toHaveCount(3);
+  await me.reload(); await expect(me.getByText("Not sold this way any more")).toBeVisible(); await expect(me.getByRole("link", { name: "Check out" })).toHaveCount(0);
+  for (const path of ["/p/winter-warm", "/", "/unstitched-suits", "/sargodha-store", "/policies/returns", "/policies/shipping"]) { await me.goto(path); expect((await me.locator("body").innerText()).replace(/Sample review.*/g, "")).not.toMatch(/tailor|(?<!un)stitched(?! (suit|cloth|cotton|khaddar))|stitching/i); }
+  await toggle.check(); await save("Stitching is on in the shop."); await me.goto("/p/winter-warm"); await expect(me.getByRole("radio", { name: /^Stitched/ })).toBeVisible();
 });

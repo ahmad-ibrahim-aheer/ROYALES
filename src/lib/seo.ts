@@ -3,6 +3,7 @@ import type { Product } from "./catalog";
 import { siteUrl } from "./changed";
 import { rs, sizeList } from "./format";
 import { payText } from "./pay";
+import { tailorsOf } from "./choice";
 import type { Settings } from "./settings";
 
 /** What an item is, in the words people search for. */
@@ -42,7 +43,7 @@ export function productData(p: Product, reviews: { n: number; average: number })
 /** The shop itself for Google, the same on every page that names it. */
 export const shopData = (s: Settings) => ({
   "@type": ["ClothingStore", "OnlineStore"], "@id": `${siteUrl()}/#shop`, name: "Royale", alternateName: ["The Royale", "The Royales", "Royales"], url: `${siteUrl()}/`, logo: `${siteUrl()}/brand/icon-512.png`, image: `${siteUrl()}/brand/icon-512.png`,
-  description: `Unstitched suits and shalwar qameez cloth for men, with tailoring. ${s.payCod && "Cash on delivery. "}Delivery in Sargodha ${s.localDeliveryTime}, and in the rest of Pakistan ${s.deliveryTime}.`,
+  description: `Unstitched suits and shalwar qameez cloth for men${tailorsOf(s).length ? ", with tailoring" : ""}. ${s.payCod && "Cash on delivery. "}Delivery in Sargodha ${s.localDeliveryTime}, and in the rest of Pakistan ${s.deliveryTime}.`,
   address: { "@type": "PostalAddress", ...(s.businessAddress && { streetAddress: s.businessAddress }), addressLocality: "Sargodha", addressRegion: "Punjab", addressCountry: "PK" },
   areaServed: [{ "@type": "City", name: "Sargodha" }, { "@type": "State", name: "Punjab" }, { "@type": "Country", name: "Pakistan" }], currenciesAccepted: "PKR", paymentAccepted: payText(s),
   ...(s.instagram && { sameAs: [`https://www.instagram.com/${s.instagram}`] }), ...(s.whatsapp && { telephone: `+92${s.whatsapp.slice(1)}` }),

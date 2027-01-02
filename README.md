@@ -60,7 +60,7 @@ They do not see revenue, graphs, the team, the activity log, categories or shop 
 
 **Admins** run the whole shop:
 - add, change, hide and delete products, categories and sales
-- set the colours and materials of each cloth, the tailors and the tailoring price
+- set the colours and materials of each cloth, and turn stitching on or off, with the name, details and price of each tailor
 - confirm, ship and cancel orders, add tracking numbers, and check transfers
 - see views, likes, orders and order value, by time and by city
 - add, block and remove customers and staff. Finished orders stay in the records, and somebody with an open order cannot be removed
@@ -226,7 +226,7 @@ Put it behind HTTPS and a proxy that sets `X-Forwarded-For` itself, because the 
 - **Colours and materials:** add them to each product in **Admin > Products**. Without a photo, the shop shows folded cloth in these colours.
 - **Your own photos:** open an item in **Admin > Products** and add up to 8 square pictures. A photo keeps its own colour when a visitor picks another one.
 - **Silk view:** when you add an item, choose which of its pictures moves as silk. Change it later with "Use as silk" on the page of the product.
-- **Stitching:** set the tailors and the fixed tailoring price in **Admin > Settings**. Sales lower the price of the cloth, never the tailoring.
+- **Stitching:** turn it on or off in **Admin > Tailors**, and set the normal price and the name, details and own price of each tailor. When it is off, the shop sells only the cloth and does not mention stitching. Sales lower the price of the cloth, never the tailoring.
 - **Things that are not cloth:** turn off "These items are cloth" in **Admin > Categories** and "our tailors can stitch" on the product.
 
 ## JazzCash

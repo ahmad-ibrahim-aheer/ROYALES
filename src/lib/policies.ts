@@ -1,9 +1,11 @@
 import { rs } from "./format";
 import { inAdvance, payText } from "./pay";
+import { tailorsOf } from "./choice";
 import type { Settings } from "./settings";
 
 /** The policies of the shop, written from its settings, so that fees and days are always the ones in use. */
 export function policy(slug: string, s: Settings) {
+  const sewn = tailorsOf(s).length > 0;
   const free = Number(s.freeShippingOver), days = Number(s.returnDays), name = s.businessName;
   const contact = `## Contact\n\n${[`**${name}**`, s.businessAddress, s.whatsapp && `WhatsApp: ${s.whatsapp}`, s.contactPhone && `Phone: ${s.contactPhone}`, s.contactEmail && `Email: ${s.contactEmail}`].filter(Boolean).map((x) => `- ${x}`).join("\n")}`;
   const counters = [s.gaId && "Google Analytics", s.pixelId && "Meta Pixel"].filter(Boolean).join(" and ");
@@ -20,7 +22,7 @@ We contact you on WhatsApp or by phone to confirm your order. ${s.payCod && "We 
 
 ## Time
 
-In Sargodha orders usually arrive ${s.localDeliveryTime} after you confirm, and in the rest of Pakistan ${s.deliveryTime}. Stitched clothes and pre-orders take longer. We tell you the expected date when we contact you.
+In Sargodha orders usually arrive ${s.localDeliveryTime} after you confirm, and in the rest of Pakistan ${s.deliveryTime}. ${sewn ? "Stitched clothes and pre-orders" : "Pre-orders"} take longer. We tell you the expected date when we contact you.
 
 ## Tracking
 
@@ -33,11 +35,7 @@ If you get a wrong or damaged item, send us a photo on WhatsApp as soon as you c
 
 ${days ? `You can return or exchange an item within ${days} days after it arrives. It must be unused, unwashed and uncut, with its packing. You pay for sending it back.` : "We do not take back items because of a change of mind."}
 
-## Stitched clothes
-
-Clothes stitched for you in your size cannot be returned, unless we made a mistake or the cloth is damaged.
-
-## Money back
+${sewn ? "## Stitched clothes\n\nClothes stitched for you in your size cannot be returned, unless we made a mistake or the cloth is damaged.\n\n" : ""}## Money back
 
 After we get the item and check it, we return the money by JazzCash or bank transfer. The delivery fee is only returned when the mistake was ours.` },
     privacy: { title: "Privacy policy", about: `What ${name} knows about you, why, and what you can do about it`, body: `## What we keep
@@ -50,7 +48,7 @@ After we get the item and check it, we return the money by JazzCash or bank tran
 
 ## Who gets it
 
-We do not sell your data. Only these get the part they need: the courier who brings your order, the tailor who stitches it, JazzCash or the bank when you pay that way, Google (Gmail) for order emails, WhatsApp when we write to you there, and Vercel and Neon, who run this website and its database.
+We do not sell your data. Only these get the part they need: the courier who brings your order, ${sewn ? "the tailor who stitches it, " : ""}JazzCash or the bank when you pay that way, Google (Gmail) for order emails, WhatsApp when we write to you there, and Vercel and Neon, who run this website and its database.
 
 ## Cookies
 
@@ -71,7 +69,7 @@ Your order is a request to buy. It is accepted when we confirm it. We can cancel
 
 ## Prices and payment
 
-Prices are in Pakistani rupees. The delivery fee and tailoring are shown before you order. You can pay with ${payText(s)}.
+Prices are in Pakistani rupees. The delivery fee${sewn ? " and tailoring are" : " is"} shown before you order. You can pay with ${payText(s)}.
 
 ## Pre-orders
 

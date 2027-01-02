@@ -12,7 +12,7 @@ test("admin changes show up in the shop, also on pages that are already open", a
   await admin.getByLabel("Name", { exact: true }).fill("Brass Watering Can"); await admin.getByLabel("Description").fill("Holds five litres.");
   await admin.getByLabel("Price in rupees").fill("2000"); await admin.getByLabel("Stock").fill("3"); await admin.getByLabel("Category").selectOption("Garden");
   await admin.getByRole("button", { name: "Add a colour" }).click(); await admin.getByLabel("Name of colour 1").fill("Brass"); await admin.getByLabel("Materials").fill("Matt, Polished");
-  await admin.getByLabel("our tailors can stitch").uncheck();
+  await admin.getByLabel("This is unstitched cloth").uncheck();
   const pictures = admin.getByLabel("Pictures", { exact: true });
   await pictures.setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("not a picture") }); await expect(admin.getByText("not a JPG, PNG or WebP")).toBeVisible();
   await pictures.setInputFiles(["public/brand/icon-512.png", "public/brand/logo-gold.png"]); await pictures.setInputFiles("public/looks/satin.webp"); await expect(admin.locator(".photos li")).toHaveCount(3);
@@ -45,8 +45,6 @@ test("admin changes show up in the shop, also on pages that are already open", a
   await shop.goto("/sale"); await expect(shop.getByRole("link", { name: "Brass Watering Can" })).toBeVisible();
   await admin.getByRole("row", { name: /Garden days/ }).getByRole("button", { name: "Turn off" }).click();
   await expect(admin.getByRole("row", { name: /Garden days/ }).getByRole("button", { name: "Turn on" })).toBeVisible();
-  await admin.goto("/admin/settings"); await admin.getByLabel("Tailoring price in rupees").fill("2600"); await admin.getByLabel("Tailors").fill("Master Aslam, Master Rafiq, Master Bashir"); await admin.getByRole("button", { name: "Save settings" }).click(); await expect(admin.getByText("Saved. The shop is updated.")).toBeVisible();
-  await shop.goto("/p/festive-shine"); await shop.getByRole("radio", { name: /^Stitched/ }).check(); await expect(shop.getByText("+ Rs 2,600")).toBeVisible(); await expect(shop.getByText("Master Bashir")).toBeVisible();
   await shop.goto("/p/brass-watering-can"); await expect(shop.getByText("Rs 2,000")).toBeVisible();
 
   await admin.goto("/admin/products"); await admin.getByRole("link", { name: "Brass Watering Can" }).click();
